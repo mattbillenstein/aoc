@@ -13,8 +13,7 @@ def part(data):
     for id in data:
         d[id] += 1
 
-    L = list(d.items())
-    L.sort(key=lambda x: x[1])
+    L = sorted(d.items(), key=lambda x: x[1])
     L = [_[0] for _ in L]
 
     if '1' in sys.argv:
