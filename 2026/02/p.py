@@ -5,6 +5,8 @@ from collections import defaultdict
 
 DEBUG = sys.argv.count('-v')
 
+waypoints = 'roygbv'
+
 def debug(*args):
     if DEBUG:
         print(*args)
@@ -14,14 +16,13 @@ def parse_input():
     return (lines[0],)
 
 def part1(prog):
-    waypoints = 'roygbv'
     idx = dist = 0
     for c in prog:
-        idx = (idx + 1) % len(waypoints)
-        dist += 1
-        while waypoints[idx] != c:
+        while 1:
             idx = (idx + 1) % len(waypoints)
             dist += 1
+            if waypoints[idx] == c:
+                break
     print(dist)
 
 def part2(prog):
@@ -35,10 +36,7 @@ def part2(prog):
     # jumps between same letter and 5 steps when we transition between
     # letters... So, just math it in the waypoints order.
 
-    waypoints = 'roygbv'
-
-    tot = 1  # initial 6-step from the first r
-
+    tot = 1  # initial 6-step from the first r +5 below
     for c in waypoints:
         # 5 to the first next letter, then 6 between the rest for that
         # letter.
