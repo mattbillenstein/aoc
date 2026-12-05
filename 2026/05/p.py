@@ -1,7 +1,5 @@
 #!/usr/bin/env pypy3
 
-import itertools
-import random
 import sys
 
 def parse_input():
@@ -10,51 +8,39 @@ def parse_input():
 
 def calc(disp, b):
     # only works on test and my input probably
-    last = disp
-    if b == '[1->9]':
-        disp = int(str(disp).replace('1', '9'))
-    elif b == '[0->9]':
-        disp = int(str(disp).replace('0', '9').lstrip('0'))
-    elif b == '[oct]':
-        disp = int(oct(disp)[2:])
-    elif b == '[*9]':
-        disp *= 9
-    elif b == '[3]':
-        disp = int((str(disp) + '3').lstrip('0'))
+    if b == '[oct]':
+        x = int(oct(disp)[2:])
     elif b == '[bksp]':
-        disp = int(str(disp)[:-1] or '0')
-    elif b == '[/2]':
-        disp = disp // 2
-    elif b == '[*8]':
-        disp *= 8
-    elif b == '[7]':
-        disp = int((str(disp) + '7').lstrip('0'))
-    elif b == '[9]':
-        disp = int((str(disp) + '9').lstrip('0'))
+        x = int(str(disp)[:-1] or '0')
+    elif b[2:4] == '->':
+        x = int(str(disp).replace(b[1], b[4]).lstrip('0') or '0')
+    elif b[1] == '*':
+        x = disp * int(b[2])
+    elif b[1] == '/':
+        x = disp // int(b[2])
+    elif b[1] == '*':
+        x = disp * int(b[2])
     else:
-        print(b)
-        assert 0
+        # [3]
+        x = int((str(disp) + b[1]).lstrip('0'))
 
-    if len(str(disp)) > 4:
-        disp = last
-
+    if x <= 9999:
+        return x
     return disp
 
 def part1(buttons, presses=3):
     nums = set()
-    for repeat in range(0, presses+1):
-        for tup in itertools.product(buttons, repeat=repeat):
-            disp = 0
-            for b in tup:
-                disp = calc(disp, b)
-            nums.add(disp)
+    for a in buttons:
+        for b in buttons:
+            for c in buttons:
+                disp = calc(calc(calc(0, a), b), c)
+                nums.add(disp)
     print(sum(nums))
 
 def part2(buttons):
     # put numbers we can reach in q and check every single button press against
-    # that number for new numbers we can reach
+    # those numbers for new numbers we can reach
     nums = set()
-
     q = [0]
     while q:
         disp = q.pop()
@@ -63,7 +49,6 @@ def part2(buttons):
             if x not in nums:
                 nums.add(x)
                 q.append(x)
-
     print(sum(nums))
 
 def main():
