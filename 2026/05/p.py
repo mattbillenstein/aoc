@@ -27,7 +27,7 @@ def part1(buttons):
     for a in buttons:
         for b in buttons:
             for c in buttons:
-                disp = c(b(a(0)))
+                disp = a(b(c(0)))
                 nums.add(disp)
     print(sum(nums))
 
