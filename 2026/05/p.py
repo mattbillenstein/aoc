@@ -7,13 +7,13 @@ def button(b):
     if b == '[oct]':
         f = lambda x: min(int(oct(x)[2:]), 9999)
     elif b == '[bksp]':
-        f = lambda x: min(x // 10, 9999)
+        f = lambda x: x // 10
     elif b[2:4] == '->':
-        f = lambda x, a=b[1], b=b[4]: min(int(str(x).replace(a, b).lstrip('0') or '0'), 9999)
+        f = lambda x, a=b[1], b=b[4]: int(str(x).replace(a, b).lstrip('0') or '0')
     elif b[1] == '*':
         f = lambda x, y=int(b[2]): min(x * y, 9999)
     elif b[1] == '/':
-        f = lambda x, y=int(b[2]): min(x // y, 9999)
+        f = lambda x, y=int(b[2]): x // y
     else:
         f = lambda x, y=int(b[1]): min(x * 10 + y, 9999)
     return f
