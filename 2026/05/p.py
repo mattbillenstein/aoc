@@ -15,7 +15,7 @@ def button(b):
     elif b[1] == '/':
         f = lambda x, y=int(b[2]): min(x // y, 9999)
     else:
-        f = lambda x, y=b[1]: min(int((str(x) + y).lstrip('0')), 9999)
+        f = lambda x, y=int(b[1]): min(x * 10 + y, 9999)
     return f
 
 def parse_input():
