@@ -28,7 +28,7 @@ def calc(disp, b):
         return x
     return disp
 
-def part1(buttons, presses=3):
+def part1(buttons):
     nums = set()
     for a in buttons:
         for b in buttons:
