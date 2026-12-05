@@ -2,3 +2,4 @@
 02: Simple string stepping simulation
 03: Grid box finding using points for corners, part 2 with rotation
 04: Find minimum length of substring to match longer string with free positions
+05: Reachable 4-digit numbers given a calculator with odd operations
