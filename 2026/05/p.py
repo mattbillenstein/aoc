@@ -51,15 +51,19 @@ def part1(buttons, presses=3):
     print(sum(nums))
 
 def part2(buttons):
-    # There are only 10k possible outputs, very few are not reachable, just
-    # keep iterating on random buttons a bunch of times and store every display
-    # value
+    # put numbers we can reach in q and check every single button press against
+    # that number for new numbers we can reach
     nums = set()
-    disp = 0
-    for i in range(100000000):
-        b = random.choice(buttons)
-        disp = calc(disp, b)
-        nums.add(disp)
+
+    q = [0]
+    while q:
+        disp = q.pop()
+        for b in buttons:
+            x = calc(disp, b)
+            if x not in nums:
+                nums.add(x)
+                q.append(x)
+
     print(sum(nums))
 
 def main():
