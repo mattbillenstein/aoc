@@ -32,7 +32,7 @@ def part1(lights):
             if not dists:
                 dists.update(L)
             else:
-                dists &= set(L)
+                dists.intersection_update(L)
 
             if len(dists) == 1:
                 break
