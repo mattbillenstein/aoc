@@ -30,7 +30,7 @@ def part1(lights):
             ends = set(lights) - {id}
             L = bfs(id, lambda x: lights[x], ends)
             if not dists:
-                dists |= set(L)
+                dists.update(L)
             else:
                 dists &= set(L)
 
