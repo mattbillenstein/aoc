@@ -22,20 +22,21 @@ def parse_input():
     return (lights,)
 
 def part1(lights):
-    # bfs to every other end, the node with minimum total distance to every
-    # other node is the center one.
-
-    m = 1e10
+    # bfs from every corner to every other node, the node equidistant from each
+    # corner will show up at the same distance in each search
+    dists = set()
     for id, s in lights.items():
-        ends = set(lights)
-        ends.remove(id)
-        L = bfs(id, lambda x: lights[x], ends)
-        tot = sum(_[1] for _ in L)
-        if tot < m:
-            m = tot
-            node = id
+        if len(s) == 2:
+            ends = set(lights) - {id}
+            L = bfs(id, lambda x: lights[x], ends)
+            if not dists:
+                dists |= set(L)
+            else:
+                dists &= set(L)
 
-    print(node)
+            if len(dists) == 1:
+                break
+    print(dists.pop()[0])
 
 def part2(lights):
     # collect corners/edges and unfold starting at a corner
