@@ -91,7 +91,6 @@ def part2(lights):
             #
             # real input
             # 1 at 47,30; 2 at 29,59; 3 at 56,35
-            # 3 is at 56,35 - add delta to 2026
             wanted, given, gx, gy = '2026', '3', 56, 35
             if len(grid) < 10:
                 # test input
@@ -116,8 +115,11 @@ def part2(lights):
                         print(''.join(f'{_:>5}' for _ in row))
                     print(coords)
 
+                # compute dx/dy from a given point
                 dx = gx - coords[given][0]
                 dy = gy - coords[given][1]
+
+                # and add to our wanted point
                 x, y = coords[wanted]
                 print(f'{x+dx},{y+dy}')
                 return
