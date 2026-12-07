@@ -7,21 +7,18 @@ def parse_input():
     return (lines,)
 
 def part(data):
+    # why do we need Real instead of Int here?
+
     from z3 import Real, Solver, sat
 
     solver = Solver()
-
-    vals = {}
 
     for line in data:
         if 'is at' in line:
             line = line.split()
             a = line[0]
             x, y = [int(_) for _ in line[-1].split(',')]
-            if a in vals:
-                ax, ay = vals[a]
-            else:
-                vals[a] = ax, ay = Real(f'{a}x'), Real(f'{a}y')
+            ax, ay = Real(f'{a}x'), Real(f'{a}y')
 
             solver.add(ax == x)
             solver.add(ay == y)
@@ -29,18 +26,9 @@ def part(data):
         elif 'is between' in line:
             line = line.split()
             a, b, c = line[0], line[3], line[5]
-            if a in vals:
-                ax, ay = vals[a]
-            else:
-                vals[a] = ax, ay = Real(f'{a}x'), Real(f'{a}y')
-            if b in vals:
-                bx, by = vals[b]
-            else:
-                vals[b] = bx, by = Real(f'{b}x'), Real(f'{b}y')
-            if c in vals:
-                cx, cy = vals[c]
-            else:
-                vals[c] = cx, cy = Real(f'{c}x'), Real(f'{c}y')
+            ax, ay = Real(f'{a}x'), Real(f'{a}y')
+            bx, by = Real(f'{b}x'), Real(f'{b}y')
+            cx, cy = Real(f'{c}x'), Real(f'{c}y')
 
             solver.add(ax == (bx + cx) / 2)
             solver.add(ay == (by + cy) / 2)
@@ -49,14 +37,8 @@ def part(data):
             line = line.split()
             a, b = line[0], line[-1]
             dx, dy = [int(_) for _ in line[2].split(',')]
-            if a in vals:
-                ax, ay = vals[a]
-            else:
-                vals[a] = ax, ay = Real(f'{a}x'), Real(f'{a}y')
-            if b in vals:
-                bx, by = vals[b]
-            else:
-                vals[b] = bx, by = Real(f'{b}x'), Real(f'{b}y')
+            ax, ay = Real(f'{a}x'), Real(f'{a}y')
+            bx, by = Real(f'{b}x'), Real(f'{b}y')
 
             solver.add(ax == bx + dx)
             solver.add(ay == by + dy)
@@ -67,20 +49,16 @@ def part(data):
     model = solver.model()
 
     if 0:
-        for k in sorted(vals):
-            x, y = vals[k]
-            print()
-            print(k, x, y)
-            x, y = (model[x].as_long(), model[y].as_long())
-            print(k, x, y)
+        for decl in model.decls():
+            print(decl, model[decl])
 
     if '1' in sys.argv:
-        x, y = vals['SHOVEL']
+        x, y = Real('SHOVELx'), Real('SHOVELy')
         x, y = (model[x].as_long(), model[y].as_long())
         print(f'{x},{y}')
 
-    if '2' in sys.argv and 'X' in vals:
-        x, y = vals['X']
+    if '2' in sys.argv:
+        x, y = Real('Xx'), Real('Xy')
         x, y = (model[x].as_long(), model[y].as_long())
         print(f'{x},{y}')
 
