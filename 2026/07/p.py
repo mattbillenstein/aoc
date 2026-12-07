@@ -7,7 +7,7 @@ def parse_input():
     return (lines,)
 
 def part(data):
-    # why do we need Real instead of Int here?
+    # Some midpoints fall on non-integer coordinates, thus we need Real here...
 
     from z3 import Real, Solver, sat
 
@@ -43,7 +43,6 @@ def part(data):
             solver.add(ax == bx + dx)
             solver.add(ay == by + dy)
 
-    # 4. Check if a solution exists and print it
     assert solver.check() == sat, 'No solution?'
 
     model = solver.model()
