@@ -106,15 +106,15 @@ def part2(lights):
                     if id in ('1', '2', '3', wanted):
                         coords[id] = (i, j)
 
+            if DEBUG > 0:
+                print()
+                for row in grid:
+                    print(''.join(f'{_:>5}' for _ in row))
+                print(coords)
+
             # just so happens, order of nodes is the same as test
             if coords['2'][0] <= coords['1'][0] <= coords['3'][0] \
                 and coords['1'][1] <= coords['3'][1] <= coords['2'][1]:
-                if DEBUG > 0:
-                    print()
-                    for row in grid:
-                        print(''.join(f'{_:>5}' for _ in row))
-                    print(coords)
-
                 # compute dx/dy from a given point
                 dx = gx - coords[given][0]
                 dy = gy - coords[given][1]
