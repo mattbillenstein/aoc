@@ -1,45 +1,56 @@
 #!/usr/bin/env pypy3
 
 import sys
+from collections import defaultdict
+
+from z3 import Real, Solver, sat
+
+DEBUG = sys.argv.count('-v')
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
-    return (lines,)
+    rules = []
+    for line in lines:
+        line = line.split()
+        if line[2] == 'at':
+            a = line[0]
+            x, y = [int(_) for _ in line[3].split(',')]
+            rules.append(('at', a, x, y))
 
-def part(data):
+        elif line[2] == 'between':
+            a, b, c = line[0], line[3], line[5]
+            rules.append(('between', a, b, c))
+
+        else:
+            a, b = line[0], line[4]
+            dx, dy = [int(_) for _ in line[2].split(',')]
+            rules.append(('delta', a, b, dx, dy))
+
+    return (rules,)
+
+def part(rules):
     # Some midpoints fall on non-integer coordinates, thus we need Real here...
-
-    from z3 import Real, Solver, sat
-
     solver = Solver()
 
-    for line in data:
-        if 'is at' in line:
-            line = line.split()
-            a = line[0]
-            x, y = [int(_) for _ in line[-1].split(',')]
+    for op, *rest in rules:
+        if op == 'at':
+            a, x, y = rest
             ax, ay = Real(f'{a}x'), Real(f'{a}y')
-
             solver.add(ax == x)
             solver.add(ay == y)
 
-        elif 'is between' in line:
-            line = line.split()
-            a, b, c = line[0], line[3], line[5]
+        elif op == 'between':
+            a, b, c = rest
             ax, ay = Real(f'{a}x'), Real(f'{a}y')
             bx, by = Real(f'{b}x'), Real(f'{b}y')
             cx, cy = Real(f'{c}x'), Real(f'{c}y')
-
             solver.add(ax == (bx + cx) / 2)
             solver.add(ay == (by + cy) / 2)
 
-        else:
-            line = line.split()
-            a, b = line[0], line[-1]
-            dx, dy = [int(_) for _ in line[2].split(',')]
+        elif op == 'delta':
+            a, b, dx, dy = rest
             ax, ay = Real(f'{a}x'), Real(f'{a}y')
             bx, by = Real(f'{b}x'), Real(f'{b}y')
-
             solver.add(ax == bx + dx)
             solver.add(ay == by + dy)
 
@@ -47,19 +58,29 @@ def part(data):
 
     model = solver.model()
 
-    if 0:
-        for decl in model.decls():
-            print(decl, model[decl])
+    vals = defaultdict(lambda: [None, None])
+    for name, decl in sorted([(_.name(), _) for _ in model.decls()]):
+        if DEBUG > 0:
+            print(name, model[decl])
+        n = name[:-1]
+        xy = 0 if name[-1] == 'x' else 1
+        vals[n][xy] = model[decl].py_value()
+
+    if DEBUG > 0:
+        for name, pt in vals.items():
+            print(name, pt)
 
     if '1' in sys.argv:
-        x, y = Real('SHOVELx'), Real('SHOVELy')
-        x, y = (model[x].as_long(), model[y].as_long())
-        print(f'{x},{y}')
+        x, y = vals['SHOVEL']
+        assert int(x) == x
+        assert int(y) == y
+        print(f'{int(x)},{int(y)}')
 
-    if '2' in sys.argv:
-        x, y = Real('Xx'), Real('Xy')
-        x, y = (model[x].as_long(), model[y].as_long())
-        print(f'{x},{y}')
+    if '2' in sys.argv and 'X' in vals:
+        x, y = vals['X']
+        assert int(x) == x
+        assert int(y) == y
+        print(f'{int(x)},{int(y)}')
 
 def main():
     data = parse_input()
