@@ -62,9 +62,6 @@ def part(data):
         x, y = (model[x].as_long(), model[y].as_long())
         print(f'{x},{y}')
 
-def part2(data):
-    pass
-
 def main():
     data = parse_input()
     part(*data)
