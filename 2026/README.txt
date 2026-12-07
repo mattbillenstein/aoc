@@ -4,3 +4,4 @@
 04: Find minimum length of substring to match longer string with free positions
 05: Reachable 4-digit numbers given a calculator with odd operations
 06: 2D graph unfolding using edge list
+07: Solve a system of linear equations - z3, try gaussian elimination sometime
