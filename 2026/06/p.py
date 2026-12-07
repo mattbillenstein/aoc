@@ -100,9 +100,8 @@ def part2(lights):
 
             # compute existing coordinates for nodes we care about test/input
             coords = {}
-            for j in range(len(grid)):
-                for i in range(len(grid[j])):
-                    id = grid[j][i]
+            for j, r in enumerate(grid):
+                for i, id in enumerate(r):
                     if id in ('1', '2', '3', wanted):
                         coords[id] = (i, j)
 
