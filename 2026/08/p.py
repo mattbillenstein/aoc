@@ -1,5 +1,6 @@
 #!/usr/bin/env pypy3
 
+import math
 import sys
 
 def parse_input():
@@ -24,6 +25,33 @@ def part1(seed, start, length):
     print(pw)
 
 def part2(seed, start, length):
+    start += 100000000000000
+
+    s = ''
+    for idx in range(start - 1, start - 1 + length):
+        while idx >= len(seed):
+            # triangular number offset
+            x = idx - len(seed)
+
+            # inverse triangular number formula
+            n = (math.isqrt(8 * x + 1) - 1) // 2
+
+            # nth triangular number; start of "block"
+            nstart = n*(n+1)//2
+
+            # next index, x - nstart positions from end of source block
+            nidx = 2*n - (x - nstart)
+
+            #print(idx, n, x, nstart, nidx)
+
+            idx = nidx
+
+        s += seed[idx]
+
+    print(s)
+
+def part2a(seed, start, length):
+    # first slow solution
     start += 100000000000000
 
     # inc position by n until we pass the needed start
@@ -55,6 +83,8 @@ def main():
         part1(*data)
     if '2' in sys.argv:
         part2(*data)
+    if '2a' in sys.argv:
+        part2a(*data)
 
 if __name__ == '__main__':
     main()
