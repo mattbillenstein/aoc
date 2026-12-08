@@ -16,10 +16,10 @@ def extend(seed, start, length):
         n += 1
         s = s + s[n-1:2*(n-1)+1][::-1]
         #print(n, len(s), s)
-    return s, n
+    return s
 
 def part1(seed, start, length):
-    s, n = extend(seed, start, length)
+    s = extend(seed, start, length)
     pw = s[start-1:start+length-1]
     print(pw)
 
@@ -43,10 +43,11 @@ def part2(seed, start, length):
     L2 = L[start - pos - 1:start - pos - 1 + length]
 
     # extend the seed to the max needed index
-    s, _ = extend(seed, max(L2), 1)
+    s = extend(seed, max(L2), 1)
 
     # convert back to seed
-    print(''.join(s[_-1] for _ in L2))
+    pw = ''.join(s[_-1] for _ in L2)
+    print(pw)
 
 def main():
     data = parse_input()
