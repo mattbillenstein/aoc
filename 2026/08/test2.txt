@@ -1,0 +1,3 @@
+Seed: abcdefgh
+Password start: 1449
+Password length: 16

@@ -5,3 +5,4 @@
 05: Reachable 4-digit numbers given a calculator with odd operations
 06: 2D graph unfolding using edge list
 07: Solve a system of linear equations - z3, try gaussian elimination sometime
+08: String extension by appending N reversed characters starting at position N
