@@ -39,7 +39,8 @@ def part2(seed, start, length):
             # nth triangular number; start of "block"
             nstart = n*(n+1)//2
 
-            # next index, x - nstart positions from end of source block
+            # In the nth round, the end of the block we copied is at 2*n, go
+            # back from there offset places to get the source index...
             nidx = 2*n - (x - nstart)
 
             #print(idx, n, x, nstart, nidx)
