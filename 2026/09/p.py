@@ -20,8 +20,9 @@ def parse_input():
     g = []
     for line in lines:
         g.append([_ for _ in line])
-
     return (g,)
+
+# faster, simpler grid interface using just lists and chars
 
 def gprint(g):
     for row in g:
@@ -49,6 +50,13 @@ def stepc(g, pt, dir):
 
 def getc(g, pt):
     return g[pt[1]][pt[0]]
+
+def neighbors4(g, pt):
+    x, y = pt
+    for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        xp, yp = x + dx, y + dy
+        if 0 <= xp < len(g[0]) and 0 <= yp < len(g):
+            yield (xp, yp)
 
 def deduce(g):
     changed = 1
@@ -117,15 +125,7 @@ def deduce(g):
                         setc(pt, 'F')
 
 def cost(g):
-    costs = {
-        '|': 2,
-        '-': 3,
-        'F': 5,
-        '7': 7,
-        'L': 11,
-        'J': 13,
-    }
-
+    costs = {'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
     tot = 0
     for pt, c in giter(g):
         tot += costs.get(c, 0) * (1 + pt[0]*1000 + pt[1])
@@ -158,20 +158,23 @@ def find_start(g):
             return pt, options[c]
     assert 0
 
-def trace(g, pt, dir):
+def trace(g):
+    cnt = sum(1 if c in 'FLJ7-|' else 0 for _, c in giter(g))
+
+    start, dir = find_start(g)
+    pt = start
+
     visited = set([pt])
     while 1:
         pt, c = stepc(g, pt, dir)
+        assert c != '.', pt
+
         if pt is None:
             # off the grid
-            return None, None, None
+            break
 
         if pt in visited: 
-            if len(visited) == sum(1 if v in '-|F7JL' else 0 for _, v in giter(g)):
-                return None, None, 'done'
-            else:
-                # made a loop, but not filled
-                return None, None, None
+            return len(visited) == sum(1 if v in '-|F7JL' else 0 for _, v in giter(g))
 
         if c == '#' \
             or (dir == '>' and c in 'FL|') \
@@ -179,12 +182,9 @@ def trace(g, pt, dir):
             or (dir == 'v' and c in '7F-') \
             or (dir == '^' and c in 'JL-'):
             # dead end
-            return None, None, None
+            break
 
         visited.add(pt)
-
-        if c == '.':
-            break
 
         if c == 'F':
             assert dir in '^<', dir
@@ -199,32 +199,61 @@ def trace(g, pt, dir):
             assert dir in '<v', dir
             dir = '^' if dir == '<' else '>'
 
-    return pt, c, dir
+    return False
 
-def solve(g, pt, dir, result):
-    pt, c, dir = trace(g, pt, dir)
-    if dir == 'done':
-        result[0] = copy.deepcopy(g)
-        return
+def flood(g, pt):
+    # flood fill empty cells at pt to build region
+    q = [pt]
+    visited = set()
+    while q:
+        pt = q.pop()
+        visited.add(pt)
+        for npt in neighbors4(g, pt):
+            c = g[npt[1]][npt[0]]
+            if c == '.' and npt not in visited:
+                q.append(npt)
+    return tuple(sorted(visited, key=lambda pt: (pt[1], pt[0])))
 
-    if pt is None:
-        return
+def fill(g, region, tiling=None):
+    # Yield valid tilings for region
+    tiling = dict(tiling or {})
+    pt, region = region[0], region[1:]
 
-    if c == '.':
-        # try options and recurse
-        options = {
-            '>': [('-', '>'), ('7', 'v'), ('J', '^')],
-            '<': [('-', '<'), ('F', 'v'), ('L', '^')],
-            '^': [('|', '^'), ('7', '<'), ('F', '>')],
-            'v': [('|', 'v'), ('J', '<'), ('L', '>')],
-        }
+    n = {}
+    for look in '<>^v':
+        npt, nc = stepc(g, pt, look)
+        n[look] = tiling.get(npt, nc)
 
-        for nc, ndir in options[dir]:
-            g[pt[1]][pt[0]] = nc
-            solve(g, pt, ndir, result)
-            g[pt[1]][pt[0]] = '.'
+    c_up     = n['^'] in ('F', '7', '|')
+    c_down   = n['v'] in ('L', 'J', '|')
+    c_left   = n['<'] in ('F', 'L', '-')
+    c_right  = n['>'] in ('J', '7', '-')
+    nc_up    = n['^'] in (None, '#', 'L', 'J', '-')
+    nc_down  = n['v'] in (None, '#', 'F', '7', '-')
+    nc_left  = n['<'] in (None, '#', 'J', '7', '|')
+    nc_right = n['>'] in (None, '#', 'F', 'L', '|')
+
+    conds = [
+        ('|', not nc_up and not nc_down and not c_left and not c_right),
+        ('-', not nc_left and not nc_right and not c_up and not c_down),
+        ('F', not nc_right and not nc_down and not c_up and not c_left),
+        ('7', not nc_left and not nc_down and not c_up and not c_right),
+        ('L', not nc_right and not nc_up and not c_down and not c_left),
+        ('J', not nc_left and not nc_up and not c_down and not c_right),
+    ]
+
+    for c, cond in conds:
+        if cond:
+            tiling[pt] = c
+            if region:
+                for t in fill(g, region, tiling):
+                    yield t
+            else:
+                yield dict(tiling)
 
 def part2(g):
+    # try filling each empty region with a valid complete tiling and then
+    # tracing
     g = copy.deepcopy(g)
     if DEBUG > 0:
         gprint(g)
@@ -237,86 +266,25 @@ def part2(g):
 
     start, dir = find_start(g)
 
-    result = [None]
-    solve(g, start, dir, result)
-
-    g = result[0]
-
-    if DEBUG > 0:
-        print()
-        gprint(g)
-
-    print(cost(g))
-
-def trace_strands(g):
-    odir = {'^': 'v', 'v': '^', '<': '>', '>': '<'}
-
-    starts = []
+    regions = []
     for pt, c in giter(g):
-        if c in 'F7LJ-|':
-            look = {
-                'F': 'v>',
-                '7': 'v<',
-                'L': '^>',
-                'J': '^<',
-                '-': '<>',
-                '|': 'v^',
-            }
-            for dir in look[c]:
-                npt, nc = stepc(g, pt, dir)
-                if nc == '.':
-                    starts.append((pt, c, odir[dir]))
-                    break
+        if c == '.' and not any(pt in _[0] for _ in regions):
+            region = flood(g, pt)
+            tilings = list(fill(g, region))
+            regions.append((region, tilings))
 
-    strands = []
-    visited = set()
+    print(len(regions))
 
-    print(starts)
-    print()
+    for r, ts in regions:
+        for t in ts:
+            for pt, c in t.items():
+                g[pt[1]][pt[0]] = c
+            print()
+            gprint(g)
+            if trace(g):
+                print(cost(g))
 
-    for pt, c, dir in starts:
-        if pt in visited:
-            continue
-
-        strand = []
-        strands.append(strand)
-        strand.append((pt, c, dir))
-
-        while 1:
-            if c == 'F':
-                assert dir in '^<', dir
-                dir = '>' if dir == '^' else 'v'
-            elif c == 'J':
-                assert dir in '>v', dir
-                dir = '^' if dir == '>' else '<'
-            elif c == '7':
-                assert dir in '>^', dir
-                dir = 'v' if dir == '>' else '<'
-            elif c == 'L':
-                assert dir in '<v', dir
-                dir = '^' if dir == '<' else '>'
-
-            pt, c = stepc(g, pt, dir)
-            if c == '.':
-                break
-            
-            strand.append((pt, c, dir))
-            visited.add(pt)
-        
-        print(strand)
-
-def part2a(g):
-    g = copy.deepcopy(g)
-    if DEBUG > 0:
-        gprint(g)
-
-    deduce(g)
-
-    if DEBUG > 0:
-        print()
-        gprint(g)
-
-    strands = trace_strands(g)
+    # now just dfs all tilings and trace
 
 def main():
     data = parse_input()
@@ -324,8 +292,6 @@ def main():
         part1(*data)
     if '2' in sys.argv:
         part2(*data)
-    if '2a' in sys.argv:
-        part2a(*data)
 
 if __name__ == '__main__':
     main()
