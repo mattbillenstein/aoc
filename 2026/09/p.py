@@ -9,9 +9,6 @@ from collections import defaultdict
 from functools import lru_cache
 from pprint import pprint
 
-from graph import dfs
-from grid import Grid
-
 DEBUG = sys.argv.count('-v')
 
 def debug(*args):
@@ -20,7 +17,11 @@ def debug(*args):
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
-    return (lines,)
+    g = []
+    for line in lines:
+        g.append([_ for _ in line])
+
+    return (g,)
 
 def gprint(g):
     for row in g:
@@ -127,17 +128,16 @@ def cost(g):
         tot += costs.get(c, 0) * (1 + pt[0]*1000 + pt[1])
     return tot
 
-def part1(data):
-    g = Grid(data, '.#|-F7LJ')
-
+def part1(g):
+    g = copy.deepcopy(g)
     if DEBUG > 0:
-        g.print()
+        gprint(g)
 
     deduce(g)
 
     if DEBUG > 0:
         print()
-        g.print()
+        gprint(g)
 
     print(cost(g))
 
@@ -164,8 +164,6 @@ def trace(g, pt, dir):
     visited = set([pt])
     while 1:
         pt, c = stepc(g, pt, dir)
-        if DEBUG > 1:
-            print('trace', pt, c)
         if pt is None:
             # off the grid
             return None, None, None
@@ -175,9 +173,6 @@ def trace(g, pt, dir):
                 return None, None, 'done'
             else:
                 # made a loop, but not filled
-                if DEBUG > 0:
-                    print('bad loop')
-                    gprint(g)
                 return None, None, None
 
         if c == '#' \
@@ -208,21 +203,7 @@ def trace(g, pt, dir):
 
     return pt, c, dir
 
-_last = 0.0
 def solve(g, pt, dir, result):
-    global _last
-
-    if DEBUG > 1:
-        print()
-        print(pt, dir)
-        gprint(g)
-
-    if 1 and time.time() - _last > 10:
-        print()
-        print(pt, dir)
-        gprint(g)
-        _last = time.time()
-
     pt, c, dir = trace(g, pt, dir)
     if dir == 'done':
         result[0] = copy.deepcopy(g)
@@ -230,9 +211,6 @@ def solve(g, pt, dir, result):
 
     if pt is None:
         return
-
-    if DEBUG > 1:
-        print('solve', pt, c, dir)
 
     if c == '.':
         # try options and recurse
@@ -243,28 +221,13 @@ def solve(g, pt, dir, result):
             'v': [('|', 'v'), ('J', '<'), ('L', '>')],
         }
 
-        if DEBUG > 1:
-            print()
-            print('----', pt, dir)
-            gprint(g)
-
         for nc, ndir in options[dir]:
             g[pt[1]][pt[0]] = nc
-            if DEBUG > 1:
-                print('place', pt, nc)
             solve(g, pt, ndir, result)
             g[pt[1]][pt[0]] = '.'
 
-        if DEBUG > 1:
-            print()
-            gprint(g)
-            print('----')
-
-def part2(data):
-    g = []
-    for line in data:
-        g.append([_ for _ in line])
-
+def part2(g):
+    g = copy.deepcopy(g)
     if DEBUG > 0:
         gprint(g)
 
@@ -286,138 +249,6 @@ def part2(data):
         gprint(g)
 
     print(cost(g))
-
-if 0:
-    class State:
-        def __init__(self, g, pt=None, dir=None):
-            self.g = g
-            self.pt = pt
-            self.dir = dir
-
-        def loops(self):
-            g = self.g
-            if any(c == '.' for _, c in g.iterc()):
-                return False
-
-            pts = {(pt, c) for pt, c in g.iterc() if c != '#'}
-
-            start, c = pts.pop()
-            if c in ('F', '|'):
-                dir = '^'
-            elif c == 'L':
-                dir = '<'
-            elif c == 'J':
-                dir = 'v'
-            elif c in ('7', '-'):
-                dir = '>'
-            else:
-                assert 0
-
-            pt = start
-            while 1:
-                print(pt, c, dir)
-                if c == 'F':
-                    assert dir in '^<', dir
-                    dir = '>' if dir == '^' else 'v'
-                elif c == 'J':
-                    assert dir in '>v', dir
-                    dir = '^' if dir == '>' else '<'
-                elif c == '7':
-                    assert dir in '>^', dir
-                    dir = 'v' if dir == '>' else '<'
-                elif c == 'L':
-                    assert dir in '<v', dir
-                    dir = '^' if dir == '<' else '>'
-
-                pt, c = g.stepc(pt, dir)
-                if pt == start:
-                    print('break', pts)
-                    break
-                pts.remove((pt, c))
-
-            print()
-            g.print()
-            return not pts
-
-        @property
-        def done(self):
-            return self.loops()
-
-        @property
-        def key(self):
-            return self.g.hash()
-
-        @property
-        def cost(self):
-            return sum(1 if c == '.' else 0 for _, c in g.iterc())
-
-        def next(self):
-            # pick a cell, assign valid value if possible, deduce, and yield
-            for pt, c in self.g.iterc():
-                if c == '.':
-                    n = {_: self.g.stepc(pt, _)[1] for _ in '<>^v'}
-                    c_up     = n['^'] in ('F', '7', '|')
-                    c_down   = n['v'] in ('L', 'J', '|')
-                    c_left   = n['<'] in ('F', 'L', '-')
-                    c_right  = n['>'] in ('J', '7', '-')
-                    nc_up    = n['^'] in (None, '#', 'L', 'J', '-')
-                    nc_down  = n['v'] in (None, '#', 'F', '7', '-')
-                    nc_left  = n['<'] in (None, '#', 'J', '7', '|')
-                    nc_right = n['>'] in (None, '#', 'F', 'L', '|')
-
-                    did_set = False
-                    if not nc_up and not nc_down and not c_left and not c_right:
-                        did_set = True
-                        g = self.g.copy()
-                        g.setc(pt, '|')
-                        deduce(g)
-                        yield State(g)
-
-                    if not nc_left and not nc_right and not c_up and not c_down:
-                        did_set = True
-                        g = self.g.copy()
-                        g.setc(pt, '-')
-                        deduce(g)
-                        yield State(g)
-
-                    if not nc_right and not nc_down and not c_up and not c_left:
-                        did_set = True
-                        g = self.g.copy()
-                        g.setc(pt, 'F')
-                        deduce(g)
-                        yield State(g)
-
-                    if not nc_left and not nc_down and not c_up and not c_right:
-                        did_set = True
-                        g = self.g.copy()
-                        g.setc(pt, '7')
-                        deduce(g)
-                        yield State(g)
-
-                    if not nc_right and not nc_up and not c_down and not c_left:
-                        did_set = True
-                        g = self.g.copy()
-                        g.setc(pt, 'L')
-                        deduce(g)
-                        yield State(g)
-
-                    if not nc_left and not nc_up and not c_down and not c_right:
-                        did_set = True
-                        g = self.g.copy()
-                        g.setc(pt, 'J')
-                        deduce(g)
-                        yield State(g)
-
-                    if did_set:
-                        break
-
-    best = dfs(State(g.copy()))
-
-    if DEBUG > 0:
-        print()
-        best.g.print()
-
-    print(cost(best.g))
 
 def main():
     data = parse_input()
