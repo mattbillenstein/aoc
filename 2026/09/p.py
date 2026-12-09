@@ -47,6 +47,9 @@ def stepc(g, pt, dir):
         return ((x, y), g[y][x])
     return None, None
 
+def getc(g, pt):
+    return g[pt[1]][pt[0]]
+
 def deduce(g):
     changed = 1
     while changed > 0:
@@ -142,23 +145,18 @@ def part1(g):
     print(cost(g))
 
 def find_start(g):
+    options = {
+        'F': '>',
+        'L': '^',
+        'J': '<',
+        '7': 'v',
+        '-': '>',
+        '|': 'v',
+    }
     for pt, c in giter(g):
-        if c in 'FLJ7|-':
-            if c == 'F':
-                dir = '>'
-            elif c == 'L':
-                dir = '^'
-            elif c == 'J':
-                dir = '<'
-            elif c in '7':
-                dir = 'v'
-            elif c in '-':
-                dir = '>'
-            elif c in '|':
-                dir = 'v'
-            else:
-                assert 0
-            return pt, dir
+        if c in options:
+            return pt, options[c]
+    assert 0
 
 def trace(g, pt, dir):
     visited = set([pt])
@@ -188,7 +186,7 @@ def trace(g, pt, dir):
         if c == '.':
             break
 
-        elif c == 'F':
+        if c == 'F':
             assert dir in '^<', dir
             dir = '>' if dir == '^' else 'v'
         elif c == 'J':
@@ -250,12 +248,84 @@ def part2(g):
 
     print(cost(g))
 
+def trace_strands(g):
+    odir = {'^': 'v', 'v': '^', '<': '>', '>': '<'}
+
+    starts = []
+    for pt, c in giter(g):
+        if c in 'F7LJ-|':
+            look = {
+                'F': 'v>',
+                '7': 'v<',
+                'L': '^>',
+                'J': '^<',
+                '-': '<>',
+                '|': 'v^',
+            }
+            for dir in look[c]:
+                npt, nc = stepc(g, pt, dir)
+                if nc == '.':
+                    starts.append((pt, c, odir[dir]))
+                    break
+
+    strands = []
+    visited = set()
+
+    print(starts)
+    print()
+
+    for pt, c, dir in starts:
+        if pt in visited:
+            continue
+
+        strand = []
+        strands.append(strand)
+        strand.append((pt, c, dir))
+
+        while 1:
+            if c == 'F':
+                assert dir in '^<', dir
+                dir = '>' if dir == '^' else 'v'
+            elif c == 'J':
+                assert dir in '>v', dir
+                dir = '^' if dir == '>' else '<'
+            elif c == '7':
+                assert dir in '>^', dir
+                dir = 'v' if dir == '>' else '<'
+            elif c == 'L':
+                assert dir in '<v', dir
+                dir = '^' if dir == '<' else '>'
+
+            pt, c = stepc(g, pt, dir)
+            if c == '.':
+                break
+            
+            strand.append((pt, c, dir))
+            visited.add(pt)
+        
+        print(strand)
+
+def part2a(g):
+    g = copy.deepcopy(g)
+    if DEBUG > 0:
+        gprint(g)
+
+    deduce(g)
+
+    if DEBUG > 0:
+        print()
+        gprint(g)
+
+    strands = trace_strands(g)
+
 def main():
     data = parse_input()
     if '1' in sys.argv:
         part1(*data)
     if '2' in sys.argv:
         part2(*data)
+    if '2a' in sys.argv:
+        part2a(*data)
 
 if __name__ == '__main__':
     main()
