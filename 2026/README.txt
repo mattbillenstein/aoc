@@ -6,3 +6,4 @@
 06: 2D graph unfolding using edge list
 07: Solve a system of linear equations - z3, try gaussian elimination sometime
 08: String extension by appending N reversed characters starting at position N
+09: Grid with circuit, deduce connections and finally fill in to make loop
