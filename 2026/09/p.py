@@ -1,5 +1,6 @@
 #!/usr/bin/env pypy3
 
+import copy
 import itertools
 import math
 import sys
@@ -21,6 +22,30 @@ def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
     return (lines,)
 
+def gprint(g):
+    for row in g:
+        print(''.join(row))
+
+def giter(g):
+    for y, r in enumerate(g):
+        for x, c in enumerate(r):
+            yield ((x, y), c)
+
+def stepc(g, pt, dir):
+    x, y = pt
+    if dir == '>':
+        x += 1
+    elif dir == '<':
+        x -= 1
+    elif dir == 'v':
+        y += 1
+    elif dir == '^':
+        y -= 1
+
+    if 0 <= x < len(g) and 0 <= y < len(g[0]):
+        return ((x, y), g[y][x])
+    return None, None
+
 def deduce(g):
     changed = 1
     while changed > 0:
@@ -28,11 +53,12 @@ def deduce(g):
 
         def setc(pt, c):
             nonlocal changed
-            g.setc(pt, c)
+            x, y = pt
+            g[y][x] = c
             changed += 1
 
-        for pt, c in g.iterc():
-            n = {_: g.stepc(pt, _)[1] for _ in '<>^v'}
+        for pt, c in giter(g):
+            n = {_: stepc(g, pt, _)[1] for _ in '<>^v'}
 
             #print(pt, c, n, changed)
 
@@ -97,7 +123,7 @@ def cost(g):
     }
 
     tot = 0
-    for pt, c in g.iterc():
+    for pt, c in giter(g):
         tot += costs.get(c, 0) * (1 + pt[0]*1000 + pt[1])
     return tot
 
@@ -115,20 +141,158 @@ def part1(data):
 
     print(cost(g))
 
+def find_start(g):
+    for pt, c in giter(g):
+        if c in 'FLJ7|-':
+            if c == 'F':
+                dir = '>'
+            elif c == 'L':
+                dir = '^'
+            elif c == 'J':
+                dir = '<'
+            elif c in '7':
+                dir = 'v'
+            elif c in '-':
+                dir = '>'
+            elif c in '|':
+                dir = 'v'
+            else:
+                assert 0
+            return pt, dir
+
+def trace(g, pt, dir):
+    visited = set([pt])
+    while 1:
+        pt, c = stepc(g, pt, dir)
+        if DEBUG > 1:
+            print('trace', pt, c)
+        if pt is None:
+            # off the grid
+            return None, None, None
+
+        if pt in visited: 
+            if len(visited) == sum(1 if v in '-|F7JL' else 0 for _, v in giter(g)):
+                return None, None, 'done'
+            else:
+                # made a loop, but not filled
+                if DEBUG > 0:
+                    print('bad loop')
+                    gprint(g)
+                return None, None, None
+
+        if c == '#' \
+            or (dir == '>' and c in 'FL|') \
+            or (dir == '<' and c in '7J|') \
+            or (dir == 'v' and c in '7F-') \
+            or (dir == '^' and c in 'JL-'):
+            # dead end
+            return None, None, None
+
+        visited.add(pt)
+
+        if c == '.':
+            break
+
+        elif c == 'F':
+            assert dir in '^<', dir
+            dir = '>' if dir == '^' else 'v'
+        elif c == 'J':
+            assert dir in '>v', dir
+            dir = '^' if dir == '>' else '<'
+        elif c == '7':
+            assert dir in '>^', dir
+            dir = 'v' if dir == '>' else '<'
+        elif c == 'L':
+            assert dir in '<v', dir
+            dir = '^' if dir == '<' else '>'
+
+    return pt, c, dir
+
+_last = 0.0
+def solve(g, pt, dir, result):
+    global _last
+
+    if DEBUG > 1:
+        print()
+        print(pt, dir)
+        gprint(g)
+
+    if 1 and time.time() - _last > 10:
+        print()
+        print(pt, dir)
+        gprint(g)
+        _last = time.time()
+
+    pt, c, dir = trace(g, pt, dir)
+    if dir == 'done':
+        result[0] = copy.deepcopy(g)
+        return
+
+    if pt is None:
+        return
+
+    if DEBUG > 1:
+        print('solve', pt, c, dir)
+
+    if c == '.':
+        # try options and recurse
+        options = {
+            '>': [('-', '>'), ('7', 'v'), ('J', '^')],
+            '<': [('-', '<'), ('F', 'v'), ('L', '^')],
+            '^': [('|', '^'), ('7', '<'), ('F', '>')],
+            'v': [('|', 'v'), ('J', '<'), ('L', '>')],
+        }
+
+        if DEBUG > 1:
+            print()
+            print('----', pt, dir)
+            gprint(g)
+
+        for nc, ndir in options[dir]:
+            g[pt[1]][pt[0]] = nc
+            if DEBUG > 1:
+                print('place', pt, nc)
+            solve(g, pt, ndir, result)
+            g[pt[1]][pt[0]] = '.'
+
+        if DEBUG > 1:
+            print()
+            gprint(g)
+            print('----')
+
 def part2(data):
-    g = Grid(data, '.#|-F7LJ')
+    g = []
+    for line in data:
+        g.append([_ for _ in line])
 
     if DEBUG > 0:
-        g.print()
+        gprint(g)
 
     deduce(g)
 
     if DEBUG > 0:
-        g.print()
+        print()
+        gprint(g)
 
+    start, dir = find_start(g)
+
+    result = [None]
+    solve(g, start, dir, result)
+
+    g = result[0]
+
+    if DEBUG > 0:
+        print()
+        gprint(g)
+
+    print(cost(g))
+
+if 0:
     class State:
-        def __init__(self, g):
+        def __init__(self, g, pt=None, dir=None):
             self.g = g
+            self.pt = pt
+            self.dir = dir
 
         def loops(self):
             g = self.g
