@@ -154,7 +154,7 @@ def dfs(state, queue_class=BucketHeap):
             if time.time() - _last > 10:
                 _last = time.time()
                 print(state, best, len(q), len(visited))
-                if visited:
+                if 0 and visited:
                     mn = min(visited.values())
                     for k, v in visited.items():
                         if v == mn:

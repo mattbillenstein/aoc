@@ -123,6 +123,9 @@ def part2(data):
 
     deduce(g)
 
+    if DEBUG > 0:
+        g.print()
+
     class State:
         def __init__(self, g):
             self.g = g
