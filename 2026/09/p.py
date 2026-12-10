@@ -158,22 +158,26 @@ def find_start(g):
             return pt, options[c]
     assert 0
 
-def trace(g):
+def trace(g, start=None, dir=None):
     cnt = sum(1 if c in 'FLJ7-|' else 0 for _, c in giter(g))
 
-    start, dir = find_start(g)
+    if not start:
+        start, dir = find_start(g)
     pt = start
 
     visited = set([pt])
     while 1:
         pt, c = stepc(g, pt, dir)
-        assert c != '.', pt
+
+        if c == '.':
+            # tiling check mode, this is ok
+            return True
 
         if pt is None:
             # off the grid
             break
 
-        if pt in visited: 
+        if pt in visited:
             return len(visited) == sum(1 if v in '-|F7JL' else 0 for _, v in giter(g))
 
         if c == '#' \
@@ -214,6 +218,66 @@ def flood(g, pt):
                 q.append(npt)
     return tuple(sorted(visited, key=lambda pt: (pt[1], pt[0])))
 
+def check_tiling(g, tiling):
+    g = copy.deepcopy(g)
+    for pt, c in tiling.items():
+        g[pt[1]][pt[0]] = c
+
+    #gprint(g)
+
+    dirs = {
+        'F': '>',
+        'L': '^',
+        'J': '<',
+        '7': 'v',
+        '-': '>',
+        '|': 'v',
+    }
+
+    for pt, c in tiling.items():
+        if not trace(g, pt, dirs[c]):
+            return False
+    return True
+
+def foo():
+    # check the tiling is valid, if it has loops, reject it
+    print(tiling)
+    for pt, c in tiling.items():
+        print()
+        visited = set()
+        dir = dirs[c]
+
+        while 1:
+            print(pt, c, dir)
+            visited.add(pt)
+            x, y = pt
+            if dir == '>':
+                pt = (x+1, y)
+            elif dir == '<':
+                pt = (x-1, y)
+            elif dir == 'v':
+                pt = (x, y+1)
+            elif dir == '^':
+                pt = (x, y-1)
+
+            if pt in visited:
+                # looped
+                return False
+
+            c = tiling.get(pt)
+            if not c:
+                break
+
+            dir = {
+                '>': {'-': '>', 'J': '^', '7': 'v'},
+                '<': {'-': '<', 'L': '^', 'F': 'v'},
+                'v': {'|': 'v', 'L': '>', 'J': '<'},
+                '^': {'|': '^', 'F': '>', '7': '<'},
+            }[dir][c]
+
+    return True
+
+
 def fill(g, region, tiling=None):
     # Yield valid tilings for region
     tiling = dict(tiling or {})
@@ -249,7 +313,29 @@ def fill(g, region, tiling=None):
                 for t in fill(g, region, tiling):
                     yield t
             else:
-                yield dict(tiling)
+                if check_tiling(g, tiling):
+                    yield dict(tiling)
+
+def solve(g, regions):
+    # recursively trace all possible tilings of the entire grid, this is still
+    # pretty slow, how to prune?
+    if not regions:
+        #print()
+        #gprint(g)
+        if trace(g):
+            return g
+        return None
+
+    g = copy.deepcopy(g)
+
+    region, regions = regions[0], regions[1:]
+
+    for tiling in region[1]:
+        for pt, c in tiling.items():
+            g[pt[1]][pt[0]] = c
+        x = solve(g, regions)
+        if x:
+            return x
 
 def part2(g):
     # try filling each empty region with a valid complete tiling and then
@@ -264,8 +350,6 @@ def part2(g):
         print()
         gprint(g)
 
-    start, dir = find_start(g)
-
     regions = []
     for pt, c in giter(g):
         if c == '.' and not any(pt in _[0] for _ in regions):
@@ -273,18 +357,18 @@ def part2(g):
             tilings = list(fill(g, region))
             regions.append((region, tilings))
 
-    print(len(regions))
-
     for r, ts in regions:
-        for t in ts:
-            for pt, c in t.items():
-                g[pt[1]][pt[0]] = c
-            print()
-            gprint(g)
-            if trace(g):
-                print(cost(g))
+        print(len(r), len(ts))
+    print(math.prod(len(ts) for r, ts in regions))
 
-    # now just dfs all tilings and trace
+    # now just dfs all combinations of tilings and trace
+    g = solve(g, regions)
+
+    if DEBUG > 0:
+        print()
+        gprint(g)
+
+    print(cost(g))
 
 def main():
     data = parse_input()
