@@ -1,19 +1,9 @@
 #!/usr/bin/env pypy3
 
 import copy
-import itertools
-import math
 import sys
-import time
-from collections import defaultdict
-from functools import lru_cache
-from pprint import pprint
 
 DEBUG = sys.argv.count('-v')
-
-def debug(*args):
-    if DEBUG:
-        print(*args)
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
@@ -74,7 +64,6 @@ def deduce(g):
 
             #print(pt, c, n, changed)
 
-            # corners
             if c == '.':
                 if n['<'] in (None, '#', '7', 'J', '|'):
                     if n['^'] in (None, '#', 'J', 'L', '-'):
@@ -223,8 +212,6 @@ def check_tiling(g, tiling):
     for pt, c in tiling.items():
         g[pt[1]][pt[0]] = c
 
-    #gprint(g)
-
     dirs = {
         'F': '>',
         'L': '^',
@@ -238,45 +225,6 @@ def check_tiling(g, tiling):
         if not trace(g, pt, dirs[c]):
             return False
     return True
-
-def foo():
-    # check the tiling is valid, if it has loops, reject it
-    print(tiling)
-    for pt, c in tiling.items():
-        print()
-        visited = set()
-        dir = dirs[c]
-
-        while 1:
-            print(pt, c, dir)
-            visited.add(pt)
-            x, y = pt
-            if dir == '>':
-                pt = (x+1, y)
-            elif dir == '<':
-                pt = (x-1, y)
-            elif dir == 'v':
-                pt = (x, y+1)
-            elif dir == '^':
-                pt = (x, y-1)
-
-            if pt in visited:
-                # looped
-                return False
-
-            c = tiling.get(pt)
-            if not c:
-                break
-
-            dir = {
-                '>': {'-': '>', 'J': '^', '7': 'v'},
-                '<': {'-': '<', 'L': '^', 'F': 'v'},
-                'v': {'|': 'v', 'L': '>', 'J': '<'},
-                '^': {'|': '^', 'F': '>', '7': '<'},
-            }[dir][c]
-
-    return True
-
 
 def fill(g, region, tiling=None):
     # Yield valid tilings for region
@@ -320,8 +268,6 @@ def solve(g, regions):
     # recursively trace all possible tilings of the entire grid, this is still
     # pretty slow, how to prune?
     if not regions:
-        #print()
-        #gprint(g)
         if trace(g):
             return g
         return None
@@ -331,11 +277,11 @@ def solve(g, regions):
     region, regions = regions[0], regions[1:]
 
     for tiling in region[1]:
-        for pt, c in tiling.items():
-            g[pt[1]][pt[0]] = c
-        x = solve(g, regions)
-        if x:
-            return x
+        if check_tiling(g, tiling):
+            for pt, c in tiling.items():
+                g[pt[1]][pt[0]] = c
+            if soln := solve(g, regions):
+                return soln
 
 def part2(g):
     # try filling each empty region with a valid complete tiling and then
@@ -357,9 +303,9 @@ def part2(g):
             tilings = list(fill(g, region))
             regions.append((region, tilings))
 
-    for r, ts in regions:
-        print(len(r), len(ts))
-    print(math.prod(len(ts) for r, ts in regions))
+    if DEBUG > 0:
+        for r, ts in regions:
+            print(len(r), len(ts))
 
     # now just dfs all combinations of tilings and trace
     g = solve(g, regions)
