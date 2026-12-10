@@ -133,7 +133,21 @@ def bfs(frontier, neighbors, end=None):
 
 _last = 0.0
 def dfs(state, queue_class=BucketHeap):
-    # dfs, to use this you need to implement a state class, see 2016/24 for an
+    # To use this you need to implement a state class with attributes or
+    # properties:
+    #
+    #   key:  immutable used to prune states at the same key with worse cost
+    #   cost: current or projected cost heuristic - lower is better
+    #   done: True if we've reached a full solution
+    #
+    #   next(): method which generates new states from the current state
+    #
+    #  See 2026/10 for an example
+    #
+    # Also, PRUNE! For this to work on most real inputs, you need to
+    # aggressively prune - even if a check for pruning is expensive, it can cut
+    # off a huge portion of the search tree...
+
     # example
     global _last
 
