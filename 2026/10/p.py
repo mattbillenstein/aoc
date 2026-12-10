@@ -4,58 +4,9 @@ import copy
 import sys
 
 from graph import bfs, dfs
+from simple_grid import *
 
 DEBUG = sys.argv.count('-v')
-
-# faster, simpler grid interface using just lists and chars
-def gprint(g):
-    for row in g:
-        print(''.join(row))
-
-def giter(g):
-    for y, r in enumerate(g):
-        for x, c in enumerate(r):
-            yield ((x, y), c)
-
-def gcopy(g):
-    return copy.deepcopy(g)
-
-def stepc(g, pt, dir):
-    x, y = pt
-    if dir == '>':
-        x += 1
-    elif dir == '<':
-        x -= 1
-    elif dir == 'v':
-        y += 1
-    elif dir == '^':
-        y -= 1
-
-    if 0 <= x < len(g[0]) and 0 <= y < len(g):
-        return ((x, y), g[y][x])
-    return None, None
-
-def getc(g, pt):
-    return g[pt[1]][pt[0]]
-
-def setc(g, pt, c):
-    g[pt[1]][pt[0]] = c
-
-def neighbors4(g, pt):
-    x, y = pt
-    for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-        xp, yp = x + dx, y + dy
-        if 0 <= xp < len(g[0]) and 0 <= yp < len(g):
-            yield (xp, yp), g[yp][xp]
-
-def swapc(g, pt1, pt2):
-    tmp = getc(g, pt1)
-    setc(g, pt1, getc(g, pt2))
-    setc(g, pt2, tmp)
-
-def debug(*args):
-    if DEBUG:
-        print(*args)
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
@@ -108,8 +59,8 @@ class State:
         self.cost = len(self.path) + max(self.dists[_] for _ in self.robots)
 
     def next(self):
+        # try to move every robot every direction
         for d in 'v<>^':
-            # try to move every robot
             robots = []
             for r in self.robots:
                 pt, c = stepc(self.g, r, d)
@@ -117,6 +68,7 @@ class State:
                     r = pt
                 robots.append(r)
 
+            # if nothing moved, no reason to proceed
             if robots != self.robots:
                 yield State(self.path + d, robots, self.g, self.shelters, self.dists)
 

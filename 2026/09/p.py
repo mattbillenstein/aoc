@@ -3,6 +3,8 @@
 import copy
 import sys
 
+from simple_grid import *
+
 DEBUG = sys.argv.count('-v')
 
 def parse_input():
@@ -11,42 +13,6 @@ def parse_input():
     for line in lines:
         g.append([_ for _ in line])
     return (g,)
-
-# faster, simpler grid interface using just lists and chars
-
-def gprint(g):
-    for row in g:
-        print(''.join(row))
-
-def giter(g):
-    for y, r in enumerate(g):
-        for x, c in enumerate(r):
-            yield ((x, y), c)
-
-def stepc(g, pt, dir):
-    x, y = pt
-    if dir == '>':
-        x += 1
-    elif dir == '<':
-        x -= 1
-    elif dir == 'v':
-        y += 1
-    elif dir == '^':
-        y -= 1
-
-    if 0 <= x < len(g[0]) and 0 <= y < len(g):
-        return ((x, y), g[y][x])
-    return None, None
-
-def getc(g, pt):
-    return g[pt[1]][pt[0]]
-
-def neighbors4(g, pt):
-    x, y = pt
-    for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-        xp, yp = x + dx, y + dy
-        if 0 <= xp < len(g[0]) and 0 <= yp < len(g):
-            yield (xp, yp)
 
 def deduce(g):
     changed = 1
@@ -201,8 +167,7 @@ def flood(g, pt):
     while q:
         pt = q.pop()
         visited.add(pt)
-        for npt in neighbors4(g, pt):
-            c = g[npt[1]][npt[0]]
+        for npt, c in neighbors4(g, pt):
             if c == '.' and npt not in visited:
                 q.append(npt)
     return tuple(sorted(visited, key=lambda pt: (pt[1], pt[0])))
