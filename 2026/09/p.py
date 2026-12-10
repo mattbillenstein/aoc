@@ -114,8 +114,6 @@ def find_start(g):
     assert 0
 
 def trace(g, start=None, dir=None):
-    cnt = sum(1 if c in 'FLJ7-|' else 0 for _, c in giter(g))
-
     if not start:
         start, dir = find_start(g)
     pt = start
