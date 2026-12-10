@@ -34,7 +34,7 @@ def stepc(g, pt, dir):
     elif dir == '^':
         y -= 1
 
-    if 0 <= x < len(g) and 0 <= y < len(g[0]):
+    if 0 <= x < len(g[0]) and 0 <= y < len(g):
         return ((x, y), g[y][x])
     return None, None
 
