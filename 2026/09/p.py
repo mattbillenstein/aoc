@@ -87,7 +87,7 @@ def cost(g):
     return tot
 
 def part1(g):
-    g = copy.deepcopy(g)
+    g = gcopy(g)
     if DEBUG > 0:
         gprint(g)
 
@@ -171,7 +171,7 @@ def flood(g, pt):
     return tuple(sorted(visited, key=lambda pt: (pt[1], pt[0])))
 
 def check_tiling(g, tiling):
-    g = copy.deepcopy(g)
+    g = gcopy(g)
     for pt, c in tiling.items():
         g[pt[1]][pt[0]] = c
 
@@ -235,7 +235,7 @@ def solve(g, regions):
             return g
         return None
 
-    g = copy.deepcopy(g)
+    g = gcopy(g)
 
     region, regions = regions[0], regions[1:]
 
@@ -249,7 +249,7 @@ def solve(g, regions):
 def part2(g):
     # try filling each empty region with a valid complete tiling and then
     # tracing
-    g = copy.deepcopy(g)
+    g = gcopy(g)
     if DEBUG > 0:
         gprint(g)
 
