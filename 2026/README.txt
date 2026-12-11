@@ -8,3 +8,4 @@
 08: String extension by appending N reversed characters starting at position N
 09: Grid with circuit, deduce connections and finally fill in to make loop
 10: Grid bfs robots to shelters in non-connected grids; part 2, all using same "broadcast" instructions
+11: Program reversal from output number to range of input numbers
