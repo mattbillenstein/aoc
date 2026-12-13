@@ -146,15 +146,27 @@ def part2(lines):
                 else:
                     newranges.append((line[0] - r[0], line[0] - r[1]))
 
-        print()
-        print(line)
-        print(ranges)
-        print(newranges)
-        print()
+        debug()
+        debug(line)
+        debug(ranges)
+        debug(newranges)
+        debug()
 
         ranges = sorted(set([_ for _ in newranges if _[0] <= _[1]]))
 
-    print(ranges)
+        # merge ranges
+        newranges = []
+        r = ranges[0]
+        i = 1
+        while i < len(ranges):
+            if r[1] == ranges[i][0] - 1:
+                r = (r[0], ranges[i][1])
+            else:
+                newranges.append(r)
+                r = ranges[i]
+            i += 1
+
+    debug(ranges)
     print(sum(b-a+1 for a, b in ranges))
 
 def main():
