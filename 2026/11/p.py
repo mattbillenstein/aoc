@@ -42,62 +42,120 @@ def test(lines, acc):
     return d['acc']
 
 def part2(lines):
-    print(test(lines, 134551950632194))
-    duh
+    #print(test(lines, 134551950632194))
+    #print(test(lines, 461))
+    #duh
 
     lines = [[int(b) if b[-1].isdigit() else b for b in a.split()][2:] for a in lines]
 
-    ranges = [[2026, 2026]]
-    print(ranges)
-
+    ranges = [(2026, 2026)]
     for line in reversed(lines):
+        newranges = []
         if len(line) > 3:
-            for r in ranges:
-                if line[1] == '+':
-                    p0 = r[0] + line[2]
-                    p1 = r[1] + line[2]
-                    if line[5] == '<':
-                        if p0 < line[6]:
-                            r[0] = p0
-                        if p1 < line[6]:
-                            r[1] = p1
-                    else:
-                        assert line[5] == '>'
-                        if p0 > line[6]:
-                            r[0] = p0
-                        if p1 > line[6]:
-                            r[1] = p1
-                else:
-                    assert line[1] == '-'
-                    c0, c1 = r
-                    p0 = line[0] - r[0]
-                    assert line[0] - p0 == c0
-                    p1 = line[0] - r[1]
-                    assert line[0] - p1 == c1
+            # the < and > operators introduce a discontinuity which may
+            # split or otherwise changes ranges, we need to figure out which
+            # new ranges solve for existing ranges...
+            assert line[1] in '+-'
+            assert line[3] == 'if'
+            assert line[4] == 'acc'
+            assert line[5] in '<>'
 
-                    if line[5] == '<':
-                        if p0 < line[6]:
-                            r[0] = p0
-                        if p1 < line[6]:
-                            r[1] = p1
+            pivot = line[6]
+            for r in ranges:
+                if line[1] == '-' and line[5] == '<':
+                    p0, p1 = line[0] - r[0], line[0] - r[1]
+                    if r[0] >= pivot:
+                        newranges.append(r)
                     else:
-                        assert line[5] == '>'
-                        if p0 > line[6]:
-                            r[0] = p0
-                        if p1 > line[6]:
-                            r[1] = p1
+                        # split
+                        duh
+
+                    if p1 < pivot:
+                        newranges.append((p0, p1))
+                    elif p0 >= pivot:
+                        pass
+                    else:
+                        # split
+                        duh
+
+                elif line[1] == '+' and line[5] == '<':
+                    p0, p1 = r[0] - line[2], r[1] - line[2]
+                    if r[0] >= pivot:
+                        newranges.append(r)
+                    else:
+                        # split
+                        duh
+
+                    if p1 < pivot:
+                        newranges.append((p0, p1))
+                    elif p0 >= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
+
+                elif line[1] == '-' and line[5] == '>':
+                    p0, p1 = line[0] - r[0], line[0] - r[1]
+
+                    if r[1] <= pivot:
+                        newranges.append(r)
+                    elif r[0] >= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
+
+                    if p0 > pivot:
+                        newranges.append((p0, p1))
+                    elif p1 <= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
+
+                elif line[1] == '+' and line[5] == '>':
+                    p0, p1 = r[0] - line[2], r[1] - line[2]
+
+                    if r[1] <= pivot:
+                        newranges.append(r)
+                    elif r[0] >= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
+
+                    if p0 > pivot:
+                        newranges.append((p0, p1))
+                    elif p1 <= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
+                else:
+                    assert 0
         else:
+            # simple add/subtract, just shifts the existing ranges
             for r in ranges:
                 if line[1] == '+':
-                    r[0] -= line[2]
-                    r[1] -= line[2]
+                    newranges.append((r[0] - line[2], r[1] - line[2]))
                 else:
-                    assert line[1] == '-', line[1]
-                    r[0] = line[0] - r[0]
-                    r[1] = line[0] - r[1]
+                    newranges.append((line[0] - r[0], line[0] - r[1]))
 
-        debug(ranges, line)
+        print()
+        print(line)
+        print(ranges)
+        print(newranges)
+        print()
 
+        ranges = sorted(set([_ for _ in newranges if _[0] <= _[1]]))
+
+    print(ranges)
+    print(sum(b-a+1 for a, b in ranges))
 
 def main():
     data = parse_input()
