@@ -41,146 +41,133 @@ def test(lines, acc):
         debug(d, line)
     return d['acc']
 
-def num_locs(id, i, lines):
-    # Recursively compute how many locations solve for the given range and
-    # instruction
-    if i >= len(lines):
-        return 1
-
-    line = lines[i]
-    ids = map_id(id, line)
-    debug(i, id, len(ids), line)
-    return sum(num_locs(_, i+1, lines) for _ in ids)
-
 def part2(lines):
-    # Count solutions recursively...
+    #print(test(lines, 134551950632194))
+    #print(test(lines, 461))
+    #duh
 
-    # Cleanup data a bit and reverse
-    lines = list(reversed([[int(b) if b[-1].isdigit() else b for b in a.split()][2:] for a in lines]))
+    lines = [[int(b) if b[-1].isdigit() else b for b in a.split()][2:] for a in lines]
 
-    # sanity checks
-    for line in lines:
-        assert len(line) in (3, 7), len(line)
-        assert line[1] in '+-'
-        if len(line) == 7:
+    ranges = [(2026, 2026)]
+    for line in reversed(lines):
+        newranges = []
+        if len(line) > 3:
+            # the < and > operators introduce a discontinuity which may
+            # split or otherwise changes ranges, we need to figure out which
+            # new ranges solve for existing ranges...
+            assert line[1] in '+-'
             assert line[3] == 'if'
             assert line[4] == 'acc'
             assert line[5] in '<>'
 
-    print(num_locs(2026, 0, lines))
+            pivot = line[6]
+            for r in ranges:
+                if line[1] == '-' and line[5] == '<':
+                    p0, p1 = line[0] - r[0], line[0] - r[1]
+                    if r[0] >= pivot:
+                        newranges.append(r)
+                    else:
+                        # split
+                        duh
 
-def map_id(id, line):
-    ids = []
-    if len(line) > 3:
-        # the < and > operators introduce a discontinuity which may
-        # change or even eliminate ranges, we need to figure out which new
-        # ranges solve for existing ranges...
-        pivot = line[6]
-        if line[1] == '-' and line[5] == '<':
-            p = line[0] - id
-            if id >= pivot:
-                ids.append(id)
-            else:
-                duh
+                    if p1 < pivot:
+                        newranges.append((p0, p1))
+                    elif p0 >= pivot:
+                        pass
+                    else:
+                        # split
+                        duh
 
-            if p < pivot:
-                ids.append(p)
-            elif p0 >= pivot:
-                pass
-            else:
-                duh
+                elif line[1] == '+' and line[5] == '<':
+                    p0, p1 = r[0] - line[2], r[1] - line[2]
+                    if r[0] >= pivot:
+                        newranges.append(r)
+                    else:
+                        # split
+                        duh
 
-        elif line[1] == '+' and line[5] == '<':
-            p = id - line[2]
-            if id >= pivot:
-                ids.append(id)
-            else:
-                # not valid
-                pass
+                    if p1 < pivot:
+                        newranges.append((p0, p1))
+                    elif p0 >= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
 
-            if p < pivot:
-                ids.append(p)
-            elif p >= pivot:
-                # not valid
-                pass
-            else:
-                duh
+                elif line[1] == '-' and line[5] == '>':
+                    p0, p1 = line[0] - r[0], line[0] - r[1]
 
-        elif line[1] == '-' and line[5] == '>':
-            p = line[0] - id
+                    if r[1] <= pivot:
+                        newranges.append(r)
+                    elif r[0] >= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
 
-            if id <= pivot:
-                ids.append(id)
-            elif id >= pivot:
-                # not valid
-                pass
-            else:
-                duh
+                    if p0 > pivot:
+                        newranges.append((p0, p1))
+                    elif p1 <= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
 
-            if p > pivot:
-                ids.append(p)
-            elif p1 <= pivot:
-                # not valid
-                pass
-            else:
-                duh
+                elif line[1] == '+' and line[5] == '>':
+                    p0, p1 = r[0] - line[2], r[1] - line[2]
 
-        elif line[1] == '+' and line[5] == '>':
-            p = id - line[2]
+                    if r[1] <= pivot:
+                        newranges.append(r)
+                    elif r[0] >= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
 
-            if id <= pivot:
-                ids.append(id)
-            elif id > pivot:
-                # not valid
-                pass
-            else:
-                duh
-
-            if p > pivot:
-                ids.append(p)
-            elif p <= pivot:
-                # not valid
-                pass
-            else:
-                duh
-
-    else:
-        # simple add/subtract, just shifts the existing ranges
-        if line[1] == '+':
-            ids.append(id - line[2])
+                    if p0 > pivot:
+                        newranges.append((p0, p1))
+                    elif p1 <= pivot:
+                        # not valid
+                        pass
+                    else:
+                        # split
+                        duh
+                else:
+                    assert 0
         else:
-            ids.append(line[0] - id)
+            # simple add/subtract, just shifts the existing ranges
+            for r in ranges:
+                if line[1] == '+':
+                    newranges.append((r[0] - line[2], r[1] - line[2]))
+                else:
+                    newranges.append((line[0] - r[0], line[0] - r[1]))
 
-    return ids
-
-def part2a(lines):
-    # Actually compute instead of just counting all solutions
-
-    # Cleanup data a bit and reverse
-    lines = list(reversed([[int(b) if b[-1].isdigit() else b for b in a.split()][2:] for a in lines]))
-
-    # sanity checks
-    for line in lines:
-        assert len(line) in (3, 7), len(line)
-        assert line[1] in '+-'
-        if len(line) == 7:
-            assert line[3] == 'if'
-            assert line[4] == 'acc'
-            assert line[5] in '<>'
-
-    ids = [2026]
-    for line in lines:
-        newids = []
-        for id in ids:
-            newids += map_id(id, line)
-        debug(ids, len(ids))
-        ids = sorted(set(newids))
-        debug(ids, len(ids))
+        debug()
         debug(line)
+        debug(ranges)
+        debug(newranges)
         debug()
 
-    debug(ids)
-    print(len(ids))
+        ranges = sorted(set([_ for _ in newranges if _[0] <= _[1]]))
+
+        # merge ranges
+        newranges = []
+        r = ranges[0]
+        i = 1
+        while i < len(ranges):
+            if r[1] == ranges[i][0] - 1:
+                r = (r[0], ranges[i][1])
+            else:
+                newranges.append(r)
+                r = ranges[i]
+            i += 1
+
+    debug(ranges)
+    print(sum(b-a+1 for a, b in ranges))
 
 def main():
     data = parse_input()
@@ -188,8 +175,6 @@ def main():
         part1(*data)
     if '2' in sys.argv:
         part2(*data)
-    if '2a' in sys.argv:
-        part2a(*data)
 
 if __name__ == '__main__':
     main()
