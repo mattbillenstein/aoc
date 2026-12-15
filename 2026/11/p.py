@@ -1,12 +1,8 @@
 #!/usr/bin/env pypy3
 
-import itertools
-import math
 import sys
-import time
-from collections import defaultdict
-from functools import lru_cache
-from pprint import pprint
+
+from algo import merge_ranges
 
 DEBUG = sys.argv.count('-v')
 
@@ -29,144 +25,78 @@ def part1(lines):
     exec(prog, locals=d)
     print(d['acc'])
 
-def test(lines, acc):
-    lines = list(lines)
-    for i, line in enumerate(lines):
-        if ' if ' in line:
-            lines[i] += ' else acc'
-    d = {'acc': acc}
-    debug(d)
-    for line in lines:
-        exec(line, locals=d)
-        debug(d, line)
-    return d['acc']
+def map_range(r, line):
+    x, y = r
+    assert x <= y, r
+
+    iop = lambda p, q: (line[0] - q, line[0] - p) if line[1] == '-' else (p - line[2], q - line[2])
+
+    if len(line) == 3:
+        # simple add/subtract, just shifts the existing ranges
+        return [iop(x, y)]
+
+    L = []
+    pivot = line[6]
+    xp, yp = iop(x, y)
+
+    if line[5] == '<':
+        yp = min(yp, pivot - 1)
+        if y >= max(x, pivot):
+            L.append((max(x, pivot), y))
+    else:
+        # >
+        xp = max(xp, pivot + 1)
+        if x <= min(y, pivot):
+            L.append((x, min(y, pivot)))
+    if xp <= yp:
+        L.append((xp, yp))
+            
+    return L
 
 def part2(lines):
-    #print(test(lines, 134551950632194))
-    #print(test(lines, 461))
-    #duh
+    assert map_range((1, 1), ['acc', '+', -1]) == [(2, 2)]
+    assert map_range((1, 2), ['acc', '+', 1]) == [(0, 1)]
+
+    x = sorted(map_range((10, 30), ['acc', '+', -5, 'if', 'acc', '>', 20]))
+    assert x == [(10, 20), (21, 35)], x
+
+    x = sorted(map_range((10, 30), ['acc', '+', -5, 'if', 'acc', '<', 20]))
+    assert x == [(15, 19), (20, 30)], x
+
+    x = sorted(map_range((10, 30), ['acc', '+', 5, 'if', 'acc', '>', 20]))
+    assert x == [(10, 20), (21, 25)], x
+
+    x = sorted(map_range((10, 30), ['acc', '+', 5, 'if', 'acc', '<', 20]))
+    assert x == [(5, 19), (20, 30)], x
 
     lines = [[int(b) if b[-1].isdigit() else b for b in a.split()][2:] for a in lines]
+    lines.reverse()
 
-    ranges = [(2026, 2026)]
-    for line in reversed(lines):
-        newranges = []
+    # sanity checks
+    for line in lines:
+        assert len(line) in (3, 7)
+        assert line[1] in '+-'
         if len(line) > 3:
-            # the < and > operators introduce a discontinuity which may
-            # split or otherwise changes ranges, we need to figure out which
-            # new ranges solve for existing ranges...
-            assert line[1] in '+-'
             assert line[3] == 'if'
             assert line[4] == 'acc'
             assert line[5] in '<>'
 
-            pivot = line[6]
-            for r in ranges:
-                if line[1] == '-' and line[5] == '<':
-                    p0, p1 = line[0] - r[0], line[0] - r[1]
-                    if r[0] >= pivot:
-                        newranges.append(r)
-                    else:
-                        # split
-                        duh
-
-                    if p1 < pivot:
-                        newranges.append((p0, p1))
-                    elif p0 >= pivot:
-                        pass
-                    else:
-                        # split
-                        duh
-
-                elif line[1] == '+' and line[5] == '<':
-                    p0, p1 = r[0] - line[2], r[1] - line[2]
-                    if r[0] >= pivot:
-                        newranges.append(r)
-                    else:
-                        # split
-                        duh
-
-                    if p1 < pivot:
-                        newranges.append((p0, p1))
-                    elif p0 >= pivot:
-                        # not valid
-                        pass
-                    else:
-                        # split
-                        duh
-
-                elif line[1] == '-' and line[5] == '>':
-                    p0, p1 = line[0] - r[0], line[0] - r[1]
-
-                    if r[1] <= pivot:
-                        newranges.append(r)
-                    elif r[0] >= pivot:
-                        # not valid
-                        pass
-                    else:
-                        # split
-                        duh
-
-                    if p0 > pivot:
-                        newranges.append((p0, p1))
-                    elif p1 <= pivot:
-                        # not valid
-                        pass
-                    else:
-                        # split
-                        duh
-
-                elif line[1] == '+' and line[5] == '>':
-                    p0, p1 = r[0] - line[2], r[1] - line[2]
-
-                    if r[1] <= pivot:
-                        newranges.append(r)
-                    elif r[0] >= pivot:
-                        # not valid
-                        pass
-                    else:
-                        # split
-                        duh
-
-                    if p0 > pivot:
-                        newranges.append((p0, p1))
-                    elif p1 <= pivot:
-                        # not valid
-                        pass
-                    else:
-                        # split
-                        duh
-                else:
-                    assert 0
-        else:
-            # simple add/subtract, just shifts the existing ranges
-            for r in ranges:
-                if line[1] == '+':
-                    newranges.append((r[0] - line[2], r[1] - line[2]))
-                else:
-                    newranges.append((line[0] - r[0], line[0] - r[1]))
+    ranges = [(2026, 2026)]
+    for line in lines:
+        newranges = []
+        for r in ranges:
+            newranges += map_range(r, line)
 
         debug()
         debug(line)
         debug(ranges)
         debug(newranges)
+
+        ranges = merge_ranges(newranges)
+
+        debug(ranges)
         debug()
 
-        ranges = sorted(set([_ for _ in newranges if _[0] <= _[1]]))
-
-        # merge ranges
-        newranges = []
-        r = ranges[0]
-        i = 1
-        while i < len(ranges):
-            if r[1] == ranges[i][0] - 1:
-                r = (r[0], ranges[i][1])
-            else:
-                newranges.append(r)
-                r = ranges[i]
-            i += 1
-
-    debug(ranges)
     print(sum(b-a+1 for a, b in ranges))
 
 def main():
