@@ -29,15 +29,14 @@ def map_range(r, line):
     x, y = r
     assert x <= y, r
 
-    iop = lambda p, q: (line[0] - q, line[0] - p) if line[1] == '-' else (p - line[2], q - line[2])
+    xp, yp = (line[0] - y, line[0] - x) if line[1] == '-' else (x - line[2], y - line[2])
 
     if len(line) == 3:
         # simple add/subtract, just shifts the existing ranges
-        return [iop(x, y)]
+        return [(xp, yp)]
 
     L = []
     pivot = line[6]
-    xp, yp = iop(x, y)
 
     if line[5] == '<':
         yp = min(yp, pivot - 1)
