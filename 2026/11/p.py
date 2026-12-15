@@ -39,13 +39,17 @@ def map_range(r, line):
     pivot = line[6]
 
     if line[5] == '<':
+        # max of affected range
         yp = min(yp, pivot - 1)
         if y >= max(x, pivot):
+            # unaffected range
             L.append((max(x, pivot), y))
     else:
         # >
+        # min of affected range
         xp = max(xp, pivot + 1)
         if x <= min(y, pivot):
+            # unaffected range
             L.append((x, min(y, pivot)))
     if xp <= yp:
         L.append((xp, yp))
