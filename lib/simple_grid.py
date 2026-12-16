@@ -2,6 +2,10 @@
 faster, simpler grid interface using just functions, lists, and chars
 '''
 
+from types import SimpleNamespace
+
+_gfx = None
+
 def gprint(g):
     for row in g:
         print(row if isinstance(row, str) else ''.join(row))
@@ -49,3 +53,53 @@ def swapc(g, pt1, pt2):
     tmp = getc(g, pt1)
     setc(g, pt1, getc(g, pt2))
     setc(g, pt2, tmp)
+
+def gsize(g):
+    return len(g[0]), len(g)
+
+def gbox(g):
+    # bounding box coordinates inclusive
+    return (0, 0), (len(g[0])-1, len(g)-1)
+
+def gdraw(g, ppg=1, colors=None):
+    global _gfx
+    size = gsize(g)
+
+    if _gfx is None:
+        _gfx = SimpleNamespace()
+        import pygame
+        pygame.init()
+
+        w, h = ppg * size[0], ppg * size[1]
+
+        _gfx.display = pygame.display
+        _gfx.display.set_mode((w, h))
+        _gfx.pa = pygame.PixelArray(pygame.display.get_surface())
+        _gfx.ppg = ppg
+
+        base_colors = {' ': 255, '.': 255, '#': 0, 'X': (255, 0, 0), 'O': (0, 0, 255)}
+        if colors:
+            tmp = colors
+            colors = base_colors
+            base_colors.update(tmp)
+        else:
+            colors = base_colors
+
+        _gfx.colors = {c: (v, v, v) if isinstance(v, int) else v for c, v in colors.items()}
+
+    _gfx.pa[:] = _gfx.colors[' ']
+
+    ppg = _gfx.ppg
+
+    box = gbox(g)
+
+    ox = box[0][0]
+    oy = box[0][1]
+
+    for pt, c in giter(g):
+        if _gfx.colors[c] != _gfx.colors[' ']:
+            gx = pt[0] - ox
+            gy = pt[1] - oy
+            _gfx.pa[gx*ppg:gx*ppg + ppg, gy*ppg : gy*ppg + ppg] = _gfx.colors[c]
+
+    _gfx.display.update()
