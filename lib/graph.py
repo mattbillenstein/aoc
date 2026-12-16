@@ -95,11 +95,33 @@ class BucketHeap:
     def __len__(self):
         return self.count
 
+def bfs_path(start, end, prev):
+    path = [end]
+    pt = end
+    while pt != start:
+        pt = prev[pt]
+        path.append(pt)
+    path.reverse()
+    return path
+
 def bfs(frontier, neighbors, end=None):
     # neighbors is a function that takes a vertex and yields neighboring
     # vertices...
     #
-    # if you need the path, collect {npt: pt} in neighbors function...
+    # If you need the path, collect {npt: pt} in neighbors function:
+    #
+    #   def neighbors(pt):
+    #       for npt, c in neighbors4(g, pt):
+    #           if c == '.':
+    #               if npt not in prev:
+    #                   prev[npt] = pt
+    #               yield npt
+    #
+    #   for start in starts:
+    #       prev = {}
+    #       bfs(start, neighbors, end)
+    #       path = bfs_path(start, end, prev)
+
     found = []
 
     if not isinstance(frontier, (list, set)):
