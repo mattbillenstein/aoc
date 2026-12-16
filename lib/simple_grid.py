@@ -61,13 +61,15 @@ def gbox(g):
     # bounding box coordinates inclusive
     return (0, 0), (len(g[0])-1, len(g)-1)
 
-def gdraw(g, ppg=1, colors=None):
+def gdraw(g, ppg=1, colors=None, clear=False):
     global _gfx
     size = gsize(g)
 
-    if _gfx is None:
-        _gfx = SimpleNamespace()
+    if _gfx is None or clear:
         import pygame
+        pygame.quit()
+
+        _gfx = SimpleNamespace()
         pygame.init()
 
         w, h = ppg * size[0], ppg * size[1]
@@ -77,7 +79,7 @@ def gdraw(g, ppg=1, colors=None):
         _gfx.pa = pygame.PixelArray(pygame.display.get_surface())
         _gfx.ppg = ppg
 
-        base_colors = {' ': 255, '.': 255, '#': 0, 'X': (255, 0, 0), 'O': (0, 0, 255)}
+        base_colors = {' ': 0, '.': 0, '#': 192, 'X': (255, 0, 0), 'O': (0, 0, 255)}
         if colors:
             tmp = colors
             colors = base_colors
@@ -87,19 +89,18 @@ def gdraw(g, ppg=1, colors=None):
 
         _gfx.colors = {c: (v, v, v) if isinstance(v, int) else v for c, v in colors.items()}
 
-    _gfx.pa[:] = _gfx.colors[' ']
+    # fill background
+    _gfx.pa[:] = bg = _gfx.colors[' ']
 
+    # pixels per grid
     ppg = _gfx.ppg
 
-    box = gbox(g)
-
-    ox = box[0][0]
-    oy = box[0][1]
+    ox, oy = gbox(g)[0]
 
     for pt, c in giter(g):
-        if _gfx.colors[c] != _gfx.colors[' ']:
+        if (col := _gfx.colors[c]) != bg:
             gx = pt[0] - ox
             gy = pt[1] - oy
-            _gfx.pa[gx*ppg:gx*ppg + ppg, gy*ppg : gy*ppg + ppg] = _gfx.colors[c]
+            _gfx.pa[gx*ppg:gx*ppg + ppg, gy*ppg : gy*ppg + ppg] = col
 
     _gfx.display.update()
