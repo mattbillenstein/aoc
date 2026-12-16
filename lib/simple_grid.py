@@ -2,12 +2,9 @@
 faster, simpler grid interface using just functions, lists, and chars
 '''
 
-def gmake(lines):
-    return [[_ for _ in r] for r in lines]
-
 def gprint(g):
     for row in g:
-        print(''.join(row))
+        print(row if isinstance(row, str) else ''.join(row))
 
 def giter(g):
     for y, r in enumerate(g):
@@ -15,7 +12,10 @@ def giter(g):
             yield ((x, y), c)
 
 def gcopy(g):
-    return [[_ for _ in r] for r in g]
+    return [list(r) for r in g]
+
+def gfreeze(g):
+    return tuple(''.join(_) for _ in g)
 
 def stepc(g, pt, dir):
     x, y = pt
