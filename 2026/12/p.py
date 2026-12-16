@@ -8,7 +8,7 @@ from collections import defaultdict
 from functools import lru_cache
 from pprint import pprint
 
-from graph import bfs
+from graph import bfs, bfs_path
 from simple_grid import *
 
 DEBUG = sys.argv.count('-v')
@@ -25,7 +25,7 @@ def parse_input():
         if line.startswith('Room'):
             room = line[6]
             if room not in grids:
-                grids[room] = rooms = {'r': None, 'm': None, 'd': {}}
+                grids[room] = rooms = {'r': None, 'm': None}
         elif line == '':
             if grid:
                 if not rooms['r']:
@@ -38,16 +38,7 @@ def parse_input():
     rooms['m'] = grid
     return (grids,)
 
-def expand(room, lvl, grids):
-    # expand room and store adjacency list via bfs
-    size = len(grids['T']['m'])
-    m = size * size - 1
-    g = [['.'] * (size * size) for _ in range(size * size)]
-    for tpt, t in giter(grids[room]['r']):
-        tile = grids[t]['r' if lvl > 0 else 'm']
-        for pt, c in giter(tile):
-            g[tpt[1] * size + pt[1]][tpt[0] * size + pt[0]] = c
-
+if 0:
     is_left = lambda pt: pt[0] == 0
     is_right = lambda pt: pt[0] == m
     is_top = lambda pt: pt[1] == 0
@@ -132,12 +123,65 @@ def expand(room, lvl, grids):
 
 
 def part1(grids):
-    # we can expand boards starting at the bottom, then bfs at each level -
-    # then the solution is just a bfs over the top T...
-    for lvl in range(9):
-        for room, v in grids.items():
-            expand(room, lvl, grids)
-            print(room, lvl, grids[room]['d'].get(lvl))
+    # intuition - we're mostly just going straight across, just expand a few
+    # times into the #. grid and multiply
+
+    @lru_cache(maxsize=None)
+    def expand(room, times, tile=False):
+        if times == 0:
+            return gfreeze(grids[room]['m' if tile else 'r'])
+
+        last = expand(room, times-1)
+
+        size = len(grids['T']['r'])
+
+        g = [['.'] * (len(last) * size) for _ in range(len(last) * size)]
+        for tpt, t in giter(last):
+            for pt, c in giter(grids[t]['m' if tile else 'r']):
+                g[tpt[1] * size + pt[1]][tpt[0] * size + pt[0]] = c
+
+        return gfreeze(g)
+
+    for i in range(3):
+        g = expand('T', i)
+        print()
+        gprint(g)
+
+        g = expand('T', i, True)
+        print()
+        print(len(g[0]), len(g))
+        gprint(g)
+
+        starts = set()
+        ends = set()
+        m = len(g[0]) - 1
+        for y, row in enumerate(g):
+            if row[0] == '.':
+                starts.add((0, y))
+            if row[-1] == '.':
+                ends.add((m, y))
+
+        for s in starts:
+            prev = {}
+            def neighbors(pt):
+                for npt, c in neighbors4(g, pt):
+                    if c == '.':
+                        if npt not in prev:
+                            prev[npt] = pt
+                        yield npt
+
+            d = bfs(s, neighbors, ends)
+            if d:
+                print(s, d)
+                assert len(d) == 1
+
+                path = bfs_path(s, d[0][0], prev)
+
+                print(len(path), path)
+                x = gcopy(g)
+                for pt in path:
+                    setc(x, pt, 'O')
+                gprint(x)
 
 def part2(data):
     pass
