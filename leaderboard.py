@@ -69,7 +69,7 @@ for id, d in sorted(data['members'].items(), key=lambda x: x[1]['local_score'], 
                 h = elapsed // 3600
                 m = (elapsed - h*3600) // 60
                 s = elapsed % 60
-                ts[star] = f"{h:02d}h{m:02d}m{s:02d}s"
+                ts[star] = f"{h:5d}h{m:02d}m{s:02d}s"
                 if winners[(day, star)][0] == id:
                     ts[star] = COLOR + ts[star] + COLOR_OFF
-        print(f"{day:2d} {ts[1]} {ts[2]}")
+        print(f"{day:2d} {ts[1]:} {ts[2]}")
