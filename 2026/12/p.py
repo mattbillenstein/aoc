@@ -45,6 +45,8 @@ def add_sides(path, size):
         sdir = 'T'
     elif path[0][1] == size-1:
         sdir = 'B'
+    else:
+        assert 0, (path, size)
 
     if path[-1][0] == 0:
         edir = 'L'
@@ -132,7 +134,7 @@ def part1(grids):
 
         g = expand(t, 0)
         size = len(grids[t]['r'])
-        path = list(set([(x // size, y // size) for x, y in subpath]))
+        path = list({(x // size, y // size): None for x, y in subpath})
         path_sides = add_sides(path, size)
 
         if DEBUG > 0:
