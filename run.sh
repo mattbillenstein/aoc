@@ -4,7 +4,7 @@ set -eo pipefail
 
 export PATH="$(pwd)/bin:$PATH"
 
-START=$(date +'%s')
+START=$(date +'%s.%3N')
 
 cd $1 > /dev/null
 
@@ -30,5 +30,5 @@ else
   $EXE 1 2 < input.txt > output.txt
 fi
 
-END=$(date +'%s')
-echo "$1 $(($END - $START))"
+END=$(date +'%s.%3N')
+echo "$1 $(awk "BEGIN {printf \"%8.3f\", $END - $START}")"
