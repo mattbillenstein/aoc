@@ -1,10 +1,11 @@
 #!/usr/bin/env pypy3
 
 import sys
+import time
 from functools import lru_cache
 
 from graph import bfs, bfs_path
-from simple_grid import getc, setc, gfreeze, gprint, giter, neighbors4
+from simple_grid import *
 
 DEBUG = sys.argv.count('-v')
 
@@ -108,6 +109,9 @@ def add_sides(path, size):
 
     return list(zip(path, dirs))
 
+def calc_distance(grids, depth, t, path_sides):
+    return 0
+
 def part1(grids):
     # Hmm, it's like a fractal...
     #
@@ -128,26 +132,36 @@ def part1(grids):
     size = len(grids['T']['r'])
 
     # setup initial trace on top T
-    g = expand(grids, 'T', 0)
-    print()
-    gprint(g)
-
     subpath = trace(grids, 'T', 'LR')
 
-    # now find which cells this path touched in the grid above
+    # now find which cells the subpath touched in the top grid
     path = list(set([(x // size, y // size) for x, y in subpath]))
-    print(path)
 
     # augment with sides
-    path = add_sides(path, size)
-    print(path)
+    path_sides = add_sides(path, size)
 
-    # now we can recursively trace each cell for distance
-    for pt, sides in path:
-        t = getc(g, pt)
-        path = trace(grids, t, sides)
+    if DEBUG > 0:
+        g = expand(grids, 'T', 0)
+        gprint(g)
+        print()
         print(path)
-        duh
+        print(path_sides)
+        print()
+
+        if DEBUG > 1:
+            x = gcopy(expand(grids, 'T', 1, tile=True))
+            for pt in subpath:
+                setc(x, pt, 'X')
+            gprint(x)
+            print()
+
+            if DEBUG > 2:
+                gdraw(x, 2000 // len(x))
+                time.sleep(10)
+
+    dist = calc_distance(grids, 8, 'T', path_sides)
+
+    print(dist)
 
 def part2(data):
     pass
