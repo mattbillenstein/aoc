@@ -30,25 +30,6 @@ def parse_input():
     rooms['m'] = grid
     return (grids,)
 
-def expand(grids, room, times, tile=False):
-    # expand and optionally tile room
-    @cache
-    def _expand(room, times, tile=False):
-        if times == 0:
-            return gfreeze(grids[room]['m' if tile else 'r'])
-
-        last = _expand(room, times-1)
-
-        size = len(grids['T']['r'])
-
-        g = [['.'] * (len(last) * size) for _ in range(len(last) * size)]
-        for tpt, t in giter(last):
-            for pt, c in giter(grids[t]['m' if tile else 'r']):
-                g[tpt[1] * size + pt[1]][tpt[0] * size + pt[0]] = c
-
-        return gfreeze(g)
-    return _expand(room, times, tile)
-
 def pt_side(a, b):
     # return inbound side for traveling from a to b
     d = (b[0]-a[0], b[1]-a[1])
@@ -99,9 +80,26 @@ def part1(grids):
     # test = 19472200
 
     @cache
+    def expand(room, times, tile=False):
+        # expand and optionally tile room
+        if times == 0:
+            return gfreeze(grids[room]['m' if tile else 'r'])
+
+        last = expand(room, times-1)
+
+        size = len(grids['T']['r'])
+
+        g = [['.'] * (len(last) * size) for _ in range(len(last) * size)]
+        for tpt, t in giter(last):
+            for pt, c in giter(grids[t]['m' if tile else 'r']):
+                g[tpt[1] * size + pt[1]][tpt[0] * size + pt[0]] = c
+
+        return gfreeze(g)
+
+    @cache
     def trace(t, sides):
         # trace expanded t from sides[0] to sides[1]
-        g = expand(grids, t, 1, True)
+        g = expand(t, 1, True)
         assert all(_ in 'LRTB' for _ in sides), sides
         size = len(g)
         mid = size // 2
@@ -131,13 +129,13 @@ def part1(grids):
         if lvl == 0:
             return len(subpath)
 
-        g = expand(grids, t, 0)
+        g = expand(t, 0)
         size = len(grids[t]['r'])
         path = list(set([(x // size, y // size) for x, y in subpath]))
         path_sides = add_sides(path, size)
 
         if DEBUG > 0:
-            g = expand(grids, t, 0)
+            g = expand(t, 0)
             gprint(g)
             print()
             print(path)
@@ -145,7 +143,7 @@ def part1(grids):
             print()
 
             if DEBUG > 1:
-                x = gcopy(expand(grids, t, 1, tile=True))
+                x = gcopy(expand(t, 1, tile=True))
                 for pt in subpath:
                     setc(x, pt, 'X')
                 gprint(x)
