@@ -1,21 +1,12 @@
 #!/usr/bin/env pypy3
 
-import itertools
-import math
 import sys
-import time
-from collections import defaultdict
 from functools import lru_cache
-from pprint import pprint
 
 from graph import bfs, bfs_path
-from simple_grid import *
+from simple_grid import getc, setc, gfreeze, gprint, giter, neighbors4
 
 DEBUG = sys.argv.count('-v')
-
-def debug(*args):
-    if DEBUG:
-        print(*args)
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
@@ -38,100 +29,14 @@ def parse_input():
     rooms['m'] = grid
     return (grids,)
 
-if 0:
-    is_left = lambda pt: pt[0] == 0
-    is_right = lambda pt: pt[0] == m
-    is_top = lambda pt: pt[1] == 0
-    is_bot = lambda pt: pt[1] == m
-
-    # collect tile in/out points
-    pts = set()
-    if lvl == 0:
-        for pt, c in giter(g):
-            if c == '.' and (pt[0] in (0, m) or pt[1] in (0, m)):
-                pts.add(pt)
-
-        def neighbors(pt):
-            return [npt for npt, c in neighbors4(g, pt) if c == '.']
-    else:
-        for tpt, t in giter(g):
-            if tpt[0] in (0, m) or tpt[1] in (0, m):
-                d = grids[t]['d'].get(lvl-1, {})
-                for pt, L in d.items():
-                    if (is_left(tpt) and is_left(pt)) \
-                        or (is_right(tpt) and is_right(pt)) \
-                        or (is_top(tpt) and is_top(pt)) \
-                        or (is_bot(tpt) and is_bot(pt)):
-                        pts.add((tpt, pt))
-
-        # for reconstructing the path with distance
-        prev = {}
-
-        def neighbors(pt):
-            # given (tpt, pt) is always going into the subgrid, emit neighbors
-            # from this point going through the grid to the next grid input
-            tpt, pt = pt
-            t = getc(g, tpt)
-            edges = grids[t]['d'].get(lvl-1, {}).get(pt, [])
-            for dpt, dist in edges:
-                if is_left(dpt):
-                    npt, c = stepc(g, tpt, '<')
-                    # same y, right
-                    cpt = (m, dpt[1])
-                elif is_right(dpt):
-                    npt, c = stepc(g, tpt, '>')
-                    # same y, left
-                    cpt = (0, dpt[1])
-                elif is_top(dpt):
-                    npt, c = stepc(g, tpt, '^')
-                    # same x, bot
-                    cpt = (dpt[0], m)
-                elif is_bot(dpt):
-                    npt, c = stepc(g, tpt, 'v')
-                    # same x, top
-                    cpt = (dpt[0], 0)
-                else:
-                    assert 0
-
-                if 0:
-                    print()
-                    print(tpt, pt, t)
-                    print(edges)
-                    print(npt, c, cpt)
-
-                if npt is None:
-                    # came to edge, emit that point at dist
-                    prev[(tpt, dpt)] = ((tpt, pt), dist)
-                    yield (tpt, dpt)
-                else:
-                    nedges = grids[c]['d'].get(lvl-1, {}).get(cpt, {})
-                    if nedges:
-                        # we can get to the connecting point in dist+1 steps
-                        prev[(npt, cpt)] = ((tpt, pt), dist+1)
-                        yield (npt, cpt)
-
-    dists = {}
-    for pt in pts:
-        d = bfs(pt, neighbors, pts - {pt})
-        # update actual dist here from prev
-        if d:
-            dists[pt] = d
-    if dists:
-        grids[room]['d'][lvl] = dists
-
-    print('DISTS', room, lvl, dists)
-
-
-def part1(grids):
-    # intuition - we're mostly just going straight across, just expand a few
-    # times into the #. grid and multiply
-
+def expand(grids, room, times, tile=False):
+    # expand and optionally tile room
     @lru_cache(maxsize=None)
-    def expand(room, times, tile=False):
+    def _expand(room, times, tile=False):
         if times == 0:
             return gfreeze(grids[room]['m' if tile else 'r'])
 
-        last = expand(room, times-1)
+        last = _expand(room, times-1)
 
         size = len(grids['T']['r'])
 
@@ -141,47 +46,108 @@ def part1(grids):
                 g[tpt[1] * size + pt[1]][tpt[0] * size + pt[0]] = c
 
         return gfreeze(g)
+    return _expand(room, times, tile)
 
-    for i in range(3):
-        g = expand('T', i)
-        print()
-        gprint(g)
+def trace(grids, t, sides):
+    # trace expanded t from sides[0] to sides[1]
+    @lru_cache(maxsize=None)
+    def _trace(t, sides):
+        g = expand(grids, t, 1, True)
+        assert all(_ in 'LRTB' for _ in sides), sides
+        size = len(g)
+        mid = size // 2
+        mx = size - 1
 
-        g = expand('T', i, True)
-        print()
-        print(len(g[0]), len(g))
-        gprint(g)
+        pts = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}
 
-        starts = set()
-        ends = set()
-        m = len(g[0]) - 1
-        for y, row in enumerate(g):
-            if row[0] == '.':
-                starts.add((0, y))
-            if row[-1] == '.':
-                ends.add((m, y))
+        start = pts[sides[0]]
+        end = pts[sides[1]]
 
-        for s in starts:
-            prev = {}
-            def neighbors(pt):
-                for npt, c in neighbors4(g, pt):
-                    if c == '.':
-                        if npt not in prev:
-                            prev[npt] = pt
-                        yield npt
+        assert g[start[1]][start[0]] == g[end[1]][end[0]] == '.'
 
-            d = bfs(s, neighbors, ends)
-            if d:
-                print(s, d)
-                assert len(d) == 1
+        prev = {}
+        def neighbors(pt):
+            for npt, c in neighbors4(g, pt):
+                if c == '.':
+                    if npt not in prev:
+                        prev[npt] = pt
+                    yield npt
 
-                path = bfs_path(s, d[0][0], prev)
+        bfs(start, neighbors, end)
+        return bfs_path(start, end, prev)
+    return _trace(t, sides)
 
-                print(len(path), path)
-                x = gcopy(g)
-                for pt in path:
-                    setc(x, pt, 'O')
-                gprint(x)
+def pt_side(a, b):
+    # return inbound side for traveling from a to b
+    d = (b[0]-a[0], b[1]-a[1])
+    return {(-1, 0): 'L', (1, 0): 'R', (0, -1): 'T', (0, 1): 'B'}[d]
+
+def add_sides(path, size):
+    # augment path with sides
+    if path[0][0] == 0:
+        sdir = 'L'
+    elif path[0][0] == size-1:
+        sdir = 'R'
+    elif path[0][1] == 0:
+        sdir = 'T'
+    elif path[0][1] == size-1:
+        sdir = 'B'
+
+    if path[-1][0] == 0:
+        edir = 'L'
+    elif path[-1][0] == size-1:
+        edir = 'R'
+    elif path[-1][1] == 0:
+        edir = 'T'
+    elif path[-1][1] == size-1:
+        edir = 'B'
+
+    dirs = [sdir + pt_side(path[0], path[1])] \
+        + [pt_side(path[i], path[i-1]) + pt_side(path[i], path[i+1]) for i in range(1, len(path)-1)] \
+        + [pt_side(path[-1], path[-2]) + edir]
+
+    return list(zip(path, dirs))
+
+def part1(grids):
+    # Hmm, it's like a fractal...
+    #
+    # Starting with T and 8 recursions and 1 mundane, so 10 total expansions.
+    # For the test this is 5^10 = 9,765,625 on a side
+    # For input this is 19^10 = 6,131,066,257,801 or 6.13 trillion...
+    #
+    # Roughly I think we can expand and tile, then figure out which tiles bfs
+    # traces out and where we enter/exit. Then we can continue to recurse on each tile and
+    # do it again to get a better and better distance.
+    #
+    # cache() and sum to get the final answer
+    #
+    # It seems we only enter/exit from the grid midpoints, so ignore other
+    # points.
+
+    # all grids are square and the same size
+    size = len(grids['T']['r'])
+
+    # setup initial trace on top T
+    g = expand(grids, 'T', 0)
+    print()
+    gprint(g)
+
+    subpath = trace(grids, 'T', 'LR')
+
+    # now find which cells this path touched in the grid above
+    path = list(set([(x // size, y // size) for x, y in subpath]))
+    print(path)
+
+    # augment with sides
+    path = add_sides(path, size)
+    print(path)
+
+    # now we can recursively trace each cell for distance
+    for pt, sides in path:
+        t = getc(g, pt)
+        path = trace(grids, t, sides)
+        print(path)
+        duh
 
 def part2(data):
     pass
