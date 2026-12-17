@@ -2,7 +2,7 @@
 
 import sys
 import time
-from functools import lru_cache
+from functools import cache
 
 from graph import bfs, bfs_path
 from simple_grid import *
@@ -32,7 +32,7 @@ def parse_input():
 
 def expand(grids, room, times, tile=False):
     # expand and optionally tile room
-    @lru_cache(maxsize=None)
+    @cache
     def _expand(room, times, tile=False):
         if times == 0:
             return gfreeze(grids[room]['m' if tile else 'r'])
@@ -48,35 +48,6 @@ def expand(grids, room, times, tile=False):
 
         return gfreeze(g)
     return _expand(room, times, tile)
-
-def trace(grids, t, sides):
-    # trace expanded t from sides[0] to sides[1]
-    @lru_cache(maxsize=None)
-    def _trace(t, sides):
-        g = expand(grids, t, 1, True)
-        assert all(_ in 'LRTB' for _ in sides), sides
-        size = len(g)
-        mid = size // 2
-        mx = size - 1
-
-        pts = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}
-
-        start = pts[sides[0]]
-        end = pts[sides[1]]
-
-        assert g[start[1]][start[0]] == g[end[1]][end[0]] == '.'
-
-        prev = {}
-        def neighbors(pt):
-            for npt, c in neighbors4(g, pt):
-                if c == '.':
-                    if npt not in prev:
-                        prev[npt] = pt
-                    yield npt
-
-        bfs(start, neighbors, end)
-        return bfs_path(start, end, prev)
-    return _trace(t, sides)
 
 def pt_side(a, b):
     # return inbound side for traveling from a to b
@@ -108,10 +79,7 @@ def add_sides(path, size):
         + [pt_side(path[-1], path[-2]) + edir]
 
     return list(zip(path, dirs))
-
-def calc_distance(grids, depth, t, path_sides):
-    return 0
-
+        
 def part1(grids):
     # Hmm, it's like a fractal...
     #
@@ -128,50 +96,80 @@ def part1(grids):
     # It seems we only enter/exit from the grid midpoints, so ignore other
     # points.
 
-    # all grids are square and the same size
-    size = len(grids['T']['r'])
+    # test = 19472200
 
-    # setup initial trace on top T
-    subpath = trace(grids, 'T', 'LR')
+    @cache
+    def trace(t, sides):
+        # trace expanded t from sides[0] to sides[1]
+        g = expand(grids, t, 1, True)
+        assert all(_ in 'LRTB' for _ in sides), sides
+        size = len(g)
+        mid = size // 2
+        mx = size - 1
 
-    # now find which cells the subpath touched in the top grid
-    path = list(set([(x // size, y // size) for x, y in subpath]))
+        pts = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}
 
-    # augment with sides
-    path_sides = add_sides(path, size)
+        start = pts[sides[0]]
+        end = pts[sides[1]]
 
-    if DEBUG > 0:
-        g = expand(grids, 'T', 0)
-        gprint(g)
-        print()
-        print(path)
-        print(path_sides)
-        print()
+        assert g[start[1]][start[0]] == g[end[1]][end[0]] == '.'
 
-        if DEBUG > 1:
-            x = gcopy(expand(grids, 'T', 1, tile=True))
-            for pt in subpath:
-                setc(x, pt, 'X')
-            gprint(x)
+        prev = {}
+        def neighbors(pt):
+            for npt, c in neighbors4(g, pt):
+                if c == '.':
+                    if npt not in prev:
+                        prev[npt] = pt
+                    yield npt
+
+        bfs(start, neighbors, end)
+        return bfs_path(start, end, prev)
+
+    @cache
+    def calc_distance(t, sides, lvl):
+        subpath = trace(t, sides)
+        if lvl == 0:
+            return len(subpath)
+
+        g = expand(grids, t, 0)
+        size = len(grids[t]['r'])
+        path = list(set([(x // size, y // size) for x, y in subpath]))
+        path_sides = add_sides(path, size)
+
+        if DEBUG > 0:
+            g = expand(grids, t, 0)
+            gprint(g)
+            print()
+            print(path)
+            print(path_sides)
             print()
 
-            if DEBUG > 2:
-                gdraw(x, 2000 // len(x))
-                time.sleep(10)
+            if DEBUG > 1:
+                x = gcopy(expand(grids, t, 1, tile=True))
+                for pt in subpath:
+                    setc(x, pt, 'X')
+                gprint(x)
+                print()
 
-    dist = calc_distance(grids, 8, 'T', path_sides)
+                if DEBUG > 2:
+                    gdraw(x, 2000 // len(x))
+                    time.sleep(10)
 
-    print(dist)
+        dist = 0
+        for pt, sides in path_sides:
+            nt = getc(g, pt)
+            # Add 1 for stitch
+            dist += calc_distance(nt, sides, lvl-1)
 
-def part2(data):
-    pass
+        return dist
+
+    dist = calc_distance('T', 'LR', 8)
+    print(dist-1)
 
 def main():
     data = parse_input()
     if '1' in sys.argv:
         part1(*data)
-    if '2' in sys.argv:
-        part2(*data)
 
 if __name__ == '__main__':
     main()
