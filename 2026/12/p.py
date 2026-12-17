@@ -127,7 +127,8 @@ def part1(grids):
     def calc_distance(t, sides, lvl):
         subpath = trace(t, sides)
         if lvl == 0:
-            return len(subpath)
+            # distance is one less than number of pts in path
+            return len(subpath) - 1
 
         g = expand(t, 0)
         size = len(grids[t]['r'])
@@ -156,13 +157,14 @@ def part1(grids):
         dist = 0
         for pt, sides in path_sides:
             nt = getc(g, pt)
-            # Add 1 for stitch
-            dist += calc_distance(nt, sides, lvl-1)
+            # Add 1 for stitching tiles together...
+            dist += calc_distance(nt, sides, lvl-1) + 1
 
-        return dist
+        # Subtract 1 to remove last stitch to nothing...
+        return dist - 1
 
     dist = calc_distance('T', 'LR', 8)
-    print(dist-1)
+    print(dist)
 
 def main():
     data = parse_input()
