@@ -22,7 +22,7 @@ def part1(lines):
     prog = '\n'.join(lines)
 
     d = {'acc': 2026}
-    exec(prog, locals=d)
+    exec(prog, d)
     print(d['acc'])
 
 def map_range(r, line):
