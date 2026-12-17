@@ -7,7 +7,7 @@
 
 import itertools
 import sys
-from functools import lru_cache
+from functools import cache
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
@@ -94,7 +94,7 @@ def part2a(machines):
 
     print(tot)
 
-@lru_cache(maxsize=None)
+@cache
 def solve_recursive(joltages, buttons):
     # Really clever recursive type solution to study:
     #  https://www.reddit.com/r/adventofcode/comments/1pk87hl/2025_day_10_part_2_bifurcate_your_way_to_victory/

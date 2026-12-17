@@ -1,7 +1,7 @@
 #!/usr/bin/env pypy3
 
 import sys
-from functools import lru_cache
+from functools import cache
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
@@ -19,7 +19,7 @@ def part1(graph):
     print(trace('you'))
 
 def part2(graph):
-    @lru_cache(maxsize=None)
+    @cache
     def trace(node, fft=False, dac=False):
         if node == 'out':
             return 1 if fft and dac else 0
@@ -30,7 +30,7 @@ def part2a(graph):
     # A solution from reddit I quite like, re-implementing it here for future
     # reference - this is a touch faster
 
-    @lru_cache(maxsize=None)
+    @cache
     def trace(node, end):
         if node == end:
             return 1

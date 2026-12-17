@@ -1,7 +1,7 @@
 #!/usr/bin/env pypy3
 
 import sys
-from functools import lru_cache
+from functools import cache
 
 from grid import Grid
 
@@ -43,7 +43,7 @@ def part(codes):
                     if c2 != '#':
                         paths[(c1, c2)] = make_paths(pt1, pt2, g)
 
-    @lru_cache(maxsize=None)
+    @cache
     def countem(code, times):
         if times == 0:
             return len(code)

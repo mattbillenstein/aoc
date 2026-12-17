@@ -1,7 +1,7 @@
 #!/usr/bin/env pypy3
 
 import sys
-from functools import lru_cache
+from functools import cache
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
@@ -10,7 +10,7 @@ def parse_input():
     return (tuple(patts), tuple(designs))
 
 def part(patts, designs):
-    @lru_cache(maxsize=None)
+    @cache
     def possible(design):
         if not design:
             return 1

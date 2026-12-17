@@ -2,7 +2,7 @@
 
 import sys
 from collections import defaultdict
-from functools import lru_cache
+from functools import cache
 
 from grid import Grid
 
@@ -44,7 +44,7 @@ def part(g):
 
     start = [_ for _ in g if g.getc(_) == 'S'][0]
 
-    @lru_cache(maxsize=None)
+    @cache
     def trace(pt):
         if not graph[pt]:
             return 1

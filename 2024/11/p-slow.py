@@ -1,7 +1,7 @@
 #!/usr/bin/env pypy3
 
 import sys
-from functools import lru_cache
+from functools import cache
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
@@ -16,7 +16,7 @@ def convert(stone):
     else:
         return (stone * 2024,)
 
-@lru_cache(maxsize=None)
+@cache
 def expand(stone, N=25):
     stones = [stone]
     for i in range(N):
