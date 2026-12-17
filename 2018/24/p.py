@@ -41,7 +41,7 @@ def parse_input():
                     tup = y.strip().split()
                     group[tup[0]] = tup[2:]
 
-            mobj = re.match('^([0-9]+) units each with ([0-9]+) hit points with an attack that does ([0-9]+) ([a-z]+) damage at initiative ([0-9]+)$', line)
+            mobj = re.match(r'^([0-9]+) units each with ([0-9]+) hit points with an attack that does ([0-9]+) ([a-z]+) damage at initiative ([0-9]+)$', line)
             assert mobj, line
 
             tup = mobj.groups()

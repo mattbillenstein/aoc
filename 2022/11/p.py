@@ -23,7 +23,7 @@ def parse_input():
             m.items = [Item(int(_)) for _ in line.split(':')[1].replace(' ', '').split(',')]
         elif line.startswith('Operation:'):
             s = line.split(':')[1].strip()
-            mobj = re.match('new = old ([+*]) ([0-9]+|old)', s)
+            mobj = re.match(r'new = old ([+*]) ([0-9]+|old)', s)
             oper, val = mobj.groups()
             m.operation = functools.partial(op, oper, val)
         elif line.startswith('Test:'):

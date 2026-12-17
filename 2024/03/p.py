@@ -8,7 +8,7 @@ def parse_input():
 
 def mul(data):
     tot = 0
-    for x in re.findall('mul\(([0-9]{1,3}),([0-9]{1,3})\)', data):
+    for x in re.findall(r'mul\(([0-9]{1,3}),([0-9]{1,3})\)', data):
         tot += int(x[0]) * int(x[1])
     return tot
 

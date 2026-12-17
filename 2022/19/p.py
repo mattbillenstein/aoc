@@ -8,7 +8,7 @@ def parse_input():
 
     blueprints = []
     for line in lines:
-        mobj = re.match('^Blueprint (\d+): Each (ore) robot costs (\d+) (ore). Each (clay) robot costs (\d+) (ore). Each (obsidian) robot costs (\d+) (ore) and (\d+) (clay). Each (geode) robot costs (\d+) (ore) and (\d+) (obsidian).$', line)
+        mobj = re.match(r'^Blueprint (\d+): Each (ore) robot costs (\d+) (ore). Each (clay) robot costs (\d+) (ore). Each (obsidian) robot costs (\d+) (ore) and (\d+) (clay). Each (geode) robot costs (\d+) (ore) and (\d+) (obsidian).$', line)
         g = mobj.groups()
         blueprint = {
             'id': int(g[0]),

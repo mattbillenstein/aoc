@@ -14,7 +14,7 @@ def parse_input():
 
     grid = SparseGrid(lines[:-2], {' ': 0, '.': 1, '#': 2, '>': 3, '<': 4, 'v': 5, '^': 6})
 
-    directions = re.findall('\d+|[LR]', lines[-1])
+    directions = re.findall(r'\d+|[LR]', lines[-1])
     directions = [int(_) if not _ in 'LR' else _ for _ in directions]
 
     assert ''.join(str(_) for _ in directions) == lines[-1]

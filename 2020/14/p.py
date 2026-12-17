@@ -13,7 +13,7 @@ def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
     prog = []
     for line in lines:
-        if mobj := re.match('^mask = (.*)$', line):
+        if mobj := re.match(r'^mask = (.*)$', line):
             s = mobj.groups()[0]
             mask = {}
             for i, b in enumerate(reversed(s)):
@@ -21,7 +21,7 @@ def parse_input():
                     b = -1
                 mask[i] = int(b)
             prog.append(('mask', mask))
-        elif mobj := re.match('^mem\[([0-9]+)\] = ([0-9]+)$', line):
+        elif mobj := re.match(r'^mem\[([0-9]+)\] = ([0-9]+)$', line):
             addr, value = mobj.groups()
             addr = int(addr)
             value = int(value)

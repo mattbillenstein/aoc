@@ -16,9 +16,9 @@ def parse_input():
 
     bags = defaultdict(dict)
     for line in lines:
-        mobj = re.match('^(.*) bags contain (.*)$', line)
+        mobj = re.match(r'^(.*) bags contain (.*)$', line)
         bag, other = mobj.groups()
-        for cnt, color in re.findall('([0-9]+) ([a-z ]+) bag', other):
+        for cnt, color in re.findall(r'([0-9]+) ([a-z ]+) bag', other):
             cnt = int(cnt)
             bags[bag][color] = cnt
 

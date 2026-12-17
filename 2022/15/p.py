@@ -17,7 +17,7 @@ def parse_input():
     sensors = {}
     beacons = set()
     for line in lines:
-        mobj = re.match('Sensor at x=([-0-9]+), y=([-0-9]+): closest beacon is at x=([-0-9]+), y=([-0-9]+)', line)
+        mobj = re.match(r'Sensor at x=([-0-9]+), y=([-0-9]+): closest beacon is at x=([-0-9]+), y=([-0-9]+)', line)
         sx, sy, bx, by = [int(_) for _ in mobj.groups()]
 
         sensors[(sx, sy)] = manhattan_distance((sx, sy), (bx, by))

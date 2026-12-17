@@ -17,7 +17,7 @@ def parse_input():
     elems = set()
     for i, line in enumerate(lines):
         line = line.replace('-compatible', '')
-        for s in re.findall('[a-z]+ (?:generator|microchip)', line):
+        for s in re.findall(r'[a-z]+ (?:generator|microchip)', line):
             s = s.replace('microchip', 'M')
             s = s.replace('generator', 'G')
             floors[i].add(tuple(s.split()))

@@ -18,7 +18,7 @@ def parse_input():
     valves = {}
     edges = {}
     for line in lines:
-        mobj = re.match('^Valve ([A-Z]+) has flow rate=([0-9]+); tunnels? leads? to valves? ([ ,A-Z]+)$'
+        mobj = re.match(r'^Valve ([A-Z]+) has flow rate=([0-9]+); tunnels? leads? to valves? ([ ,A-Z]+)$'
 , line)
         assert mobj, line
         name, rate, others = mobj.groups()
