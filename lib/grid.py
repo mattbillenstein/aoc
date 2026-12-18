@@ -372,10 +372,19 @@ class SparseGrid(Grid):
     def box(self):
         if not self.g:
             return (0, 0), (0, 0)
-        minx = min(_[0] for _ in self.g)
-        maxx = max(_[0] for _ in self.g)
-        miny = min(_[1] for _ in self.g)
-        maxy = max(_[1] for _ in self.g)
+
+        minx = miny = 10**100
+        maxx = maxy = 0
+        for x, y in self.g:
+            if x < minx:
+                minx = x
+            elif x > maxx:
+                maxx = x
+            if y < miny:
+                miny = y
+            elif y > maxy:
+                maxy = y
+
         return (minx, miny), (maxx, maxy)
 
     @property
@@ -390,14 +399,24 @@ class SparseGrid(Grid):
 
     @property
     def xs(self):
-        minx = min(_[0] for _ in self.g)
-        maxx = max(_[0] for _ in self.g)
+        minx = 10**100
+        maxx = 0
+        for x, y in self.g:
+            if x < minx:
+                minx = x
+            elif x > maxx:
+                maxx = x
         return range(minx, maxx+1)
 
     @property
     def ys(self):
-        miny = min(_[1] for _ in self.g)
-        maxy = max(_[1] for _ in self.g)
+        miny = 10**100
+        maxy = 0
+        for x, y in self.g:
+            if y < miny:
+                miny = y
+            elif y > maxy:
+                maxy = y
         return range(miny, maxy+1)
 
     def get(self, pt):
