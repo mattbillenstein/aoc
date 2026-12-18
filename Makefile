@@ -8,9 +8,9 @@ OUTPUTS := $(DAYS:%=%/output.txt)
 all: ../aoc-input $(OUTPUTS) $(OUTPUTS_MOD) check.txt
 install: .venv-pypy3/installed .venv-python3/installed .nim ../aoc-input
 clean:
-	rm -fR */*/output.txt check.txt
+	rm -fR */*/output.txt check.txt */*/p */*/p.exe */*/__pycache__
 realclean:
-	rm -fR */*/output.txt check.txt .venv-* .nim
+	rm -fR */*/output.txt check.txt */*/p */*/p.exe */*/__pycache__ .venv-* .nim
 check:
 	make clean && time make -s -j$(shell nproc) all && git status
 measure:
@@ -27,7 +27,7 @@ measure:
 	touch .venv-python3/installed
 
 .nim:
-	if [ "$$(uname)" == "Darwin" ]; then brew install nim && mkdir .nim; else wget https://nim-lang.org/download/nim-2.2.6-linux_x64.tar.xz && tar Jxf nim-*.tar.xz && mv nim-2.2.6 .nim && rm nim-*.tar.xz && .nim/bin/nimble install itertools; fi
+	if [ "$$(uname)" == "Darwin" ]; then brew install nim && mkdir .nim; else wget https://nim-lang.org/download/nim-2.4.2-linux_x64.tar.xz && tar Jxf nim-*.tar.xz && mv nim-2.4.2 .nim && rm nim-*.tar.xz && .nim/bin/nimble install itertools; fi
 
 ../aoc-input:
 	git clone git@github.com:mattbillenstein/aoc-input.git ../aoc-input
