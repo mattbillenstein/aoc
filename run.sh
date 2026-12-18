@@ -4,8 +4,6 @@ set -eo pipefail
 
 export PATH="$(pwd)/bin:$PATH"
 
-START=$(date +'%s.%3N')
-
 cd $1 > /dev/null
 
 EXE="$AOCPY ./p.py"
@@ -22,6 +20,8 @@ if [[ "$AOCPY ./p.py" =~ .*pypy3\ ./p\.py$ ]] || grep -q pypy3 ./p.py; then
 else
   source ../../.venv-python3/bin/activate
 fi
+
+START=$(date +'%s.%3N')
 
 if [ -e input-mod.txt ]; then
   $EXE 1 < input.txt > output.txt
