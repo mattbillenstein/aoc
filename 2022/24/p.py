@@ -36,13 +36,12 @@ def parse_input():
     return grid
 
 def next_grid(grid):
-    ngrid = grid.copy()
-    for k, v in grid.g.items():
-        if v not in (WALL, START, END):
-            del ngrid.g[k]
+    ngrid = SparseGrid({}, chars=grid.chars)
 
     size = grid.size
     for pt, v in grid.g.items():
+        if v in (WALL, START, END):
+            ngrid.set(pt, v)
         if v not in (WALL, EMPTY):
             for dir in (UP, DOWN, LEFT, RIGHT):
                 if v & dir:
