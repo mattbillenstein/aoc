@@ -81,6 +81,8 @@ def bfs(grids, v1=START, v2=END):
         elif v == v2:
             end = pt
 
+    size = grid.size
+
     seen = set([(start, 0)])
     queue = deque([(start, 0)])
     while queue:
@@ -90,8 +92,6 @@ def bfs(grids, v1=START, v2=END):
 
         if vertex == end:
             return step
-
-        size = grid.size
 
         for npt in grid.neighbors4(vertex):
             if (npt, step+1) in seen:
