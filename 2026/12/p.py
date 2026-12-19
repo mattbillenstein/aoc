@@ -79,8 +79,6 @@ def part1(grids):
     # It seems we only enter/exit from the grid midpoints, so ignore other
     # points.
 
-    # test = 19472200
-
     @cache
     def expand(room, times, tile=False):
         # expand and optionally tile room
@@ -164,6 +162,35 @@ def part1(grids):
 
         # Subtract 1 to remove last stitch to nothing...
         return dist - 1
+
+    if 0:
+        display_height = 2100
+        # draw grid/path for ever expanding grids
+        for i in range(10):
+            g = gcopy(expand('T', i, True))
+
+            prev = {}
+            def neighbors(pt):
+                for npt, c in neighbors4(g, pt):
+                    if c == '.':
+                        if npt not in prev:
+                            prev[npt] = pt
+                        yield npt
+
+            start = (0, len(g)//2)
+            end = (len(g[0])-1, len(g)//2)
+
+            bfs(start, neighbors, end)
+            path = bfs_path(start, end, prev)
+
+            for pt in path:
+                setc(g, pt, 'X')
+
+            gdraw(g, (display_height // len(g)) or 1)  #, filename=f'img{i}.png')
+            time.sleep(3)
+
+            if len(g) > display_height:
+                return
 
     dist = calc_distance('T', 'LR', 8)
     print(dist)
