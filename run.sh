@@ -31,4 +31,4 @@ else
 fi
 
 END=$(date +'%s.%3N')
-echo "$1 $(awk "BEGIN {printf \"%8.3f\", $END - $START}")"
+echo $1 $(gawk "BEGIN {printf \"%8.3f\", $END - $START}")
