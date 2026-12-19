@@ -23,11 +23,11 @@ year = datetime.datetime.today().year
 if len(sys.argv) > 1:
     year = int(sys.argv[1])
 
-board = '2731085'
+board = '1808026'
 if len(sys.argv) > 2:
     board = sys.argv[2]
-    if board == 'other':
-        board = '1808026'
+    if board == 'mine':
+        board = '2731085'
 
 url = f'https://adventofcode.com/{year}/leaderboard/private/view/{board}.json'
 req = urllib.request.Request(url, headers=headers)
