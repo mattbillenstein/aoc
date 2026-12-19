@@ -24,7 +24,6 @@ jobs:
     - name: Install dependencies
       run: |
         cd aoc
-        ./apt.sh
         make install
 
     - name: Run
