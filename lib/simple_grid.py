@@ -61,22 +61,31 @@ def gbox(g):
     # bounding box coordinates inclusive
     return (0, 0), (len(g[0])-1, len(g)-1)
 
-def gdraw(g, ppg=1, colors=None, clear=False):
+def gdraw(g, ppg=1, colors=None, clear=False, filename=None):
     global _gfx
+
+    assert ppg >= 1, ppg
+
     size = gsize(g)
 
-    if _gfx is None or clear:
+    if _gfx is None or clear or _gfx.size != size:
         import pygame
         pygame.quit()
 
         _gfx = SimpleNamespace()
         pygame.init()
 
+        _gfx.size = size
+
         w, h = ppg * size[0], ppg * size[1]
 
-        _gfx.display = pygame.display
-        _gfx.display.set_mode((w, h))
-        _gfx.pa = pygame.PixelArray(pygame.display.get_surface())
+        if not filename:
+            _gfx.display = pygame.display
+            _gfx.display.set_mode((w, h))
+            _gfx.pa = pygame.PixelArray(pygame.display.get_surface())
+        else:
+            _gfx.surface = pygame.Surface((w, h))
+            _gfx.pa = pygame.PixelArray(_gfx.surface)
         _gfx.ppg = ppg
 
         base_colors = {' ': 0, '.': 0, '#': 192, 'X': (255, 0, 0), 'O': (0, 0, 255)}
@@ -103,4 +112,7 @@ def gdraw(g, ppg=1, colors=None, clear=False):
             gy = pt[1] - oy
             _gfx.pa[gx*ppg:gx*ppg + ppg, gy*ppg : gy*ppg + ppg] = col
 
-    _gfx.display.update()
+    if not filename:
+        _gfx.display.update()
+    else:
+        pygame.image.save(_gfx.surface, filename)
