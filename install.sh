@@ -17,7 +17,7 @@ if [ "$(uname)" == "Darwin" ]; then
   wget https://nim-lang.org/download/nim-${NIM_VERSION}-macosx_arm64.tar.xz
 else
   sudo apt-get update
-  sudo apt-get -y install build-essential python3-dev pypy3-dev libsdl2-dev libpcre3-dev wget
+  sudo apt-get -y install build-essential python3-dev pypy3-dev libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libportmidi-dev libsdl2-ttf-dev libpcre3-dev wget
   wget https://nim-lang.org/download/nim-${NIM_VERSION}-linux_x64.tar.xz
 fi
 
