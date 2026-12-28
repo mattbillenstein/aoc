@@ -27,11 +27,9 @@ def part1(grids):
         
         pq = PriorityQueue()
         dist = {}
-        prev = {}
         for pt, c in giter(g):
             if c == '.':
                 dist[pt] = d = 0 if pt == start else sys.maxsize
-                prev[pt] = None
                 pq.add_task(pt, d)
 
         while pq:
@@ -44,7 +42,6 @@ def part1(grids):
                     if alt < dist[npt]:
                         pq.add_task(npt, alt)
                         dist[npt] = alt
-                        prev[npt] = pt
 
         return {_: dist[sides[_]] for _ in sides if _ != side and dist[sides[_]] < sys.maxsize}
 
@@ -63,11 +60,9 @@ def part1(grids):
 
         pq = PriorityQueue()
         dist = {}
-        prev = {}
         for pt, c in giter(g):
             for s in 'LRTB':
                 dist[(pt, s)] = d = 0 if (pt, s) == start else sys.maxsize
-                prev[(pt, s)] = None
                 pq.add_task((pt, s), d)
 
         while pq:
@@ -82,7 +77,6 @@ def part1(grids):
                     if alt < dist[(pt, ns)]:
                         pq.add_task((pt, ns), alt)
                         dist[(pt, ns)] = alt
-                        prev[(pt, ns)] = (pt, s)
 
             # Neighbor grid from this side in one step
             step, ns = {'L': '<R', 'R': '>L', 'T': '^B', 'B': 'vT'}[s]
@@ -93,8 +87,6 @@ def part1(grids):
                     if alt < dist[(npt, ns)]:
                         pq.add_task((npt, ns), alt)
                         dist[(npt, ns)] = alt
-                        prev[(npt, ns)] = (pt, s)
-                
 
         return {_: dist[(sides[_], _)] for _ in sides if _ != side and dist[(sides[_], _)] < sys.maxsize}
 
