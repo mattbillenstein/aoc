@@ -1,35 +1,12 @@
 #!/usr/bin/env pypy3
 
 import sys
-import time
 from functools import cache
 
-from graph import bfs, bfs_path, dijkstra, PriorityQueue
+from graph import PriorityQueue
 from simple_grid import *
 
-DEBUG = sys.argv.count('-v')
-
-def parse_input():
-    lines = [_.strip('\r\n') for _ in sys.stdin]
-    grids = {}
-    grid = []
-    for line in lines:
-        if line.startswith('Room'):
-            room = line[6]
-            if room not in grids:
-                grids[room] = rooms = {'r': None, 'm': None}
-        elif line == '':
-            if grid:
-                if not rooms['r']:
-                    rooms['r'] = grid
-                elif not rooms['m']:
-                    rooms['m'] = grid
-            grid = []
-        else:
-            grid.append(line)
-    rooms['m'] = grid
-    return (grids,)
-
+from p import parse_input
 
 def part1(grids):
     # all grids are the same size and square, record points of interest -
