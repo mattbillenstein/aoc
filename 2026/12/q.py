@@ -1,9 +1,10 @@
 #!/usr/bin/env pypy3
 
 import sys
+from collections import defaultdict
 from functools import cache
 
-from graph import PriorityQueue
+from graph import dijkstra
 from simple_grid import *
 
 from p import parse_input
@@ -18,80 +19,43 @@ def part1(grids):
     sides = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}
 
     @cache
-    def dijkstra0(t, side):
-        # mundane expansion, just dijkstra the simple grid with each neighbor
-        # being distance 1 away
-        g = grids[t]['m']
-
-        start = sides[side]
-        
-        pq = PriorityQueue()
-        dist = {}
-        for pt, c in giter(g):
-            if c == '.':
-                dist[pt] = d = 0 if pt == start else sys.maxsize
-                pq.add_task(pt, d)
-
-        while pq:
-            pt = pq.pop_task()
-            for npt, c in neighbors4(g, pt):
-                if c == '#':
-                    continue
-                if npt in pq:
-                    alt = dist[pt] + 1
-                    if alt < dist[npt]:
-                        pq.add_task(npt, alt)
-                        dist[npt] = alt
-
-        return {_: dist[sides[_]] for _ in sides if _ != side and dist[sides[_]] < sys.maxsize}
-
-
-    @cache
-    def dijkstra(t, side, lvl):
+    def dijkstra_(t, side, lvl):
         if lvl == 0:
-            return dijkstra0(t, side)
+            # mundane expansion, just dijkstra the simple grid with each neighbor
+            # being distance 1 away
+            g = grids[t]['m']
+            graph = {
+                pt: [(npt, 1) for npt, nc in neighbors4(g, pt) if nc == '.']
+                    for pt, c in giter(g) if c == '.'
+            }
+            dist, _ = dijkstra(graph, sides[side])
+            return {_: dist[sides[_]] for _ in sides if _ != side and dist[sides[_]] < sys.maxsize}
 
         # recursive expansion - from a given (pt, side) get distance to other
         # sides and the one possible neighboring grid 1 step away
 
         g = grids[t]['r']
-
-        start = (sides[side], side)
-
-        pq = PriorityQueue()
-        dist = {}
+        graph = defaultdict(list)
         for pt, c in giter(g):
-            for s in 'LRTB':
-                dist[(pt, s)] = d = 0 if (pt, s) == start else sys.maxsize
-                pq.add_task((pt, s), d)
+            for s in sides:
+                # other sides in this grid
+                for ns, dist in dijkstra_(c, s, lvl-1).items():
+                    graph[pt, s].append(((pt, ns), dist))
 
-        while pq:
-            pt, s = pq.pop_task()
-            t = getc(g, pt)
+                # one step away to adjacent grid
+                step, ns = {'L': '<R', 'R': '>L', 'T': '^B', 'B': 'vT'}[s]
+                npt, _ = stepc(g, pt, step)
+                if npt:
+                    graph[pt, s].append(((npt, ns), 1))
 
-            # Other sides of this grid
-            dists = dijkstra(t, s, lvl-1)
-            for ns, d in dists.items():
-                if (pt, ns) in pq:
-                    alt = dist[(pt, s)] + d
-                    if alt < dist[(pt, ns)]:
-                        pq.add_task((pt, ns), alt)
-                        dist[(pt, ns)] = alt
+        dist, _ = dijkstra(graph, (sides[side], side))
+        return {
+            _: dist[sides[_], _]
+            for _ in sides if _ != side and dist.get((sides[_], _), sys.maxsize) < sys.maxsize
+        }
 
-            # Neighbor grid from this side in one step
-            step, ns = {'L': '<R', 'R': '>L', 'T': '^B', 'B': 'vT'}[s]
-            npt, _ = stepc(g, pt, step)
-            if npt:
-                if (npt, ns) in pq:
-                    alt = dist[(pt, s)] + 1
-                    if alt < dist[(npt, ns)]:
-                        pq.add_task((npt, ns), alt)
-                        dist[(npt, ns)] = alt
-
-        return {_: dist[(sides[_], _)] for _ in sides if _ != side and dist[(sides[_], _)] < sys.maxsize}
-
-    dists = dijkstra('T', 'L', 9)
-    print(dists['R'])
+    # 8 recursive expansions + 1 mundate expansion
+    print(dijkstra_('T', 'L', 9)['R'])
 
 def main():
     data = parse_input()
