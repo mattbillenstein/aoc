@@ -24,7 +24,7 @@ fi
 tar Jxf nim-${NIM_VERSION}-*.tar.xz
 mv nim-${NIM_VERSION} .nim
 rm nim-*.tar.xz
-.nim/bin/nimble install itertools nimbang
+.nim/bin/nimble install itertools nimbang memo
 
 $PYPY -m venv .venv-pypy3
 .venv-pypy3/bin/pip install -U pip

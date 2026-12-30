@@ -4,10 +4,11 @@
 
 import os
 import std/sequtils
-import std/strformat
 import std/strutils
 import std/tables
 import std/heapqueue
+
+import memo
 
 import graph
 import grid
@@ -50,20 +51,37 @@ proc parse_input(): Table[char, Room] =
   return rooms
 
 proc part1(rooms: Rooms) =
+  let size = len(rooms['T'].m)
+  let mx = size - 1
+  let mid = size div 2
+  let sides = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}.toTable
+  let steps = {'L': "<R", 'R': ">L", 'T': "^B", 'B': "vT"}.toTable
+
   gprint(rooms['T'].m)
+  print(sides)
 
-  let g = rooms['T'].m
+  proc dijkstra_x(t: char, side: char, lvl: int): Table[char, int] {.memoized.} =
+    if lvl == 0:
+      # mundane, neighbors are any . one step away
+      let g = rooms[t].m
+      var graph = initTable[Point, seq[tuple[v: Point, w: int]]]()
+      for pt, c in giter(g):
+        if c == '.':
+          for npt, nc in neighbors4(g, pt):
+            if nc == '.':
+              if pt notin graph:
+                graph[pt] = @[]
+              graph[pt].add((npt, 1))
 
-  var graph = initTable[Point, seq[tuple[v: Point, w: int]]]()
-  for pt, c in giter(g):
-    for npt, nc in neighbors4(g, pt):
-      if pt notin graph:
-        graph[pt] = @[]
-      graph[pt].add((npt, 1))
+      let dist = dijkstra(graph, sides[side])
+      for s, pt in sides:
+        if s != side and dist[sides[s]] < high(int) div 2:
+          result[s] = dist[sides[s]]
 
-  let dist = dijkstra(graph, (0, 2))
-  print(dist)
-  print(dist[(4,2)])
+      return
+
+
+  print(dijkstra_x('T', 'L', 0))
 
 proc main() =
   let args = commandLineParams()

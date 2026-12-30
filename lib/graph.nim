@@ -1,22 +1,27 @@
 import std/tables
+import std/heapqueue
 
-import priority_queue
+type Task*[T] = tuple[dist:int, item: T]
 
 proc dijkstra*[T](graph: Table[T, seq[tuple[v: T, w: int]]], start: T): Table[T, int] =
-  var pq = PriorityQueue[T]()
+  var pq = HeapQueue[Task[T]]()
   var dist = initTable[T, int]()
   for v in graph.keys:
     let d = if v == start: 0 else: high(int) div 2
     dist[v] = d
-    pq.add_task(v, d)
+    pq.push((d, v))
 
   while len(pq) > 0:
-    let u = pq.pop_task()
+    let (d, u) = pq.pop()
+
+    # ignore stale tasks
+    if d > dist[u]:
+      continue
+
     for v, w in graph[u].items:
-      if v in pq:
-        let alt = dist[u] + w
-        if alt < dist[v]:
-          pq.add_task(v, alt)
-          dist[v] = alt
+      let alt = dist[u] + w
+      if alt < dist[v]:
+        pq.push((alt, v))
+        dist[v] = alt
 
   return dist
