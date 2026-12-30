@@ -2,13 +2,11 @@ import std/strutils
 
 type
   Grid* = seq[seq[char]]
-  Point* = tuple
-    x: int
-    y: int
+  Point* = tuple[x, y: int]
 
 proc initGrid*(): Grid = @[]
 
-let PtNone*: Point = (-1, -1)
+let PtNone*: Point = (low(int), low(int))
 
 proc gprint*(g: Grid) =
   for row in g:
@@ -32,4 +30,10 @@ proc stepc*(g: Grid, pt: Point, dir: char): tuple[pt: Point, c: char] =
 
   if 0 <= x and x < len(g[0]) and 0 <= y and y < len(g):
     return ((x, y), g[y][x])
-  return (PtNone, '\00')
+  return (PtNone, '\7')
+
+iterator neighbors4*(g: Grid, pt: Point): tuple[pt: Point, c: char] =
+  for dir in "<>v^":
+    let (npt, nc) = stepc(g, pt, dir)
+    if npt != PtNone:
+      yield (npt, nc)

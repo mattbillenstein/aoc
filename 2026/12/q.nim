@@ -7,7 +7,9 @@ import std/sequtils
 import std/strformat
 import std/strutils
 import std/tables
+import std/heapqueue
 
+import priority_queue
 import grid
 
 var DEBUG = 0
@@ -50,18 +52,26 @@ proc parse_input(): Table[char, Room] =
 proc part1(rooms: Rooms) =
   gprint(rooms['T'].m)
 
-  let g = rooms['T'].m
-
+  let g = rooms['T'].r
   for pt, c in giter(g):
+    let x = rooms[c].m
+    print()
     print(pt, c)
+    gprint(x)
 
-  var (npt, nc) = stepc(g, (0, 0), '>')
-  if npt != PtNone:
-    print(npt, nc)
+  var pq = PriorityQueue[string]()
+  pq.add_task("hi", 123)
+  pq.add_task("hi", 123)
+  print(pq.entries["hi"][])
+  print(pq.heap[0][])
+  print(pq.heap[1][])
 
-  (npt, nc) = stepc(g, (0, 0), '<')
-  if npt != PtNone:
-    print(npt, nc)
+  print(len(pq))
+  print(pq.contains("hi"))
+  print(pq.pop_task())
+  print(pq.contains("hi"))
+
+  print(len(pq))
 
 proc main() =
   let args = commandLineParams()
