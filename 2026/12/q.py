@@ -54,7 +54,7 @@ def part1(grids):
             for _ in sides if _ != side and dist.get((sides[_], _), sys.maxsize) < sys.maxsize
         }
 
-    # 8 recursive expansions + 1 mundate expansion
+    # 8 recursive expansions + 1 mundane expansion
     print(dijkstra_('T', 'L', 9)['R'])
 
 def main():

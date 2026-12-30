@@ -48,6 +48,9 @@ proc parse_input(): Table[char, Room] =
     else:
       grid.add(ln.toSeq())
 
+  # store last grid, no newline after this
+  rooms[room].m = grid
+
   return rooms
 
 proc part1(rooms: Rooms) =
@@ -55,10 +58,7 @@ proc part1(rooms: Rooms) =
   let mx = size - 1
   let mid = size div 2
   let sides = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}.toTable
-  let steps = {'L': "<R", 'R': ">L", 'T': "^B", 'B': "vT"}.toTable
-
-  gprint(rooms['T'].m)
-  print(sides)
+  let steps = {'L': ('<', 'R'), 'R': ('>', 'L'), 'T': ('^', 'B'), 'B': ('v', 'T')}.toTable
 
   proc dijkstra_x(t: char, side: char, lvl: int): Table[char, int] {.memoized.} =
     if lvl == 0:
@@ -75,13 +75,36 @@ proc part1(rooms: Rooms) =
 
       let dist = dijkstra(graph, sides[side])
       for s, pt in sides:
-        if s != side and dist[sides[s]] < high(int) div 2:
+        if s != side and dist.getOrDefault(sides[s], DIJKSTRA_MAX_DIST) < DIJKSTRA_MAX_DIST:
           result[s] = dist[sides[s]]
 
       return
 
+    let g = rooms[t].r
+    var graph = initTable[tuple[pt: Point, c: char], seq[tuple[v: tuple[pt: Point, c: char], w: int]]]()
+    for pt, c in giter(g):
+      for s in sides.keys:
+        # other sides this grid
+        for ns, d in dijkstra_x(c, s, lvl-1):
+          if (pt, s) notin graph:
+            graph[(pt, s)] = @[]
+          graph[(pt, s)].add(((pt, ns), d))
 
-  print(dijkstra_x('T', 'L', 0))
+        # adjacent grids one step away
+        let (step, ns) = steps[s]
+        let (npt, _) = stepc(g, pt, step)
+        if npt != PtNone:
+          if (pt, s) notin graph:
+            graph[(pt, s)] = @[]
+          graph[(pt, s)].add(((npt, ns), 1))
+
+    let dist = dijkstra(graph, (sides[side], side))
+    for s, pt in sides:
+      if s != side and dist.getOrDefault((sides[s], s), DIJKSTRA_MAX_DIST) < DIJKSTRA_MAX_DIST:
+        result[s] = dist[(sides[s], s)]
+    let x = 1/0
+
+  print(dijkstra_x('T', 'L', 9)['R'])
 
 proc main() =
   let args = commandLineParams()

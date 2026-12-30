@@ -1,13 +1,15 @@
 import std/tables
 import std/heapqueue
 
+const DIJKSTRA_MAX_DIST* = high(int) div 2
+
 type Task*[T] = tuple[dist:int, item: T]
 
 proc dijkstra*[T](graph: Table[T, seq[tuple[v: T, w: int]]], start: T): Table[T, int] =
   var pq = HeapQueue[Task[T]]()
   var dist = initTable[T, int]()
   for v in graph.keys:
-    let d = if v == start: 0 else: high(int) div 2
+    let d = if v == start: 0 else: DIJKSTRA_MAX_DIST
     dist[v] = d
     pq.push((d, v))
 
