@@ -6,7 +6,6 @@ import os
 import std/sequtils
 import std/strutils
 import std/tables
-import std/heapqueue
 
 import memo
 
@@ -23,20 +22,19 @@ type
     r: Grid
     m: Grid
   Rooms = Table[char, Room]
-
-proc initRoom(): Room = (initGrid(), initGrid())
+  PointChar = tuple[pt: Point, c: char]
 
 proc parse_input(): Table[char, Room] =
-  var rooms = initTable[char, Room]()
-  var room = ' '
+  var rooms = default(Rooms)
+  var room = '\0'
   var m_r = 'r'
-  var grid = initGrid()
+  var grid = default(Grid)
 
   for line in stdin.lines:
     var ln = strip(line)
     if ln.startswith("Room"):
       room = ln[6]
-      rooms[room] = initRoom()
+      rooms[room] = default(Room)
     elif ln == "":
       if len(grid) > 0:
         if m_r == 'r':
@@ -44,7 +42,7 @@ proc parse_input(): Table[char, Room] =
         else:
           rooms[room].m = grid
         m_r = if m_r == 'm': 'r' else: 'm'
-        grid = initGrid()
+        grid = default(Grid)
     else:
       grid.add(ln.toSeq())
 
@@ -81,7 +79,7 @@ proc part1(rooms: Rooms) =
       return
 
     let g = rooms[t].r
-    var graph = initTable[tuple[pt: Point, c: char], seq[tuple[v: tuple[pt: Point, c: char], w: int]]]()
+    var graph = initTable[PointChar, seq[tuple[v: PointChar, w: int]]]()
     for pt, c in giter(g):
       for s in sides.keys:
         # other sides this grid

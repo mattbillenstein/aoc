@@ -4,8 +4,6 @@ type
   Grid* = seq[seq[char]]
   Point* = tuple[x, y: int]
 
-proc initGrid*(): Grid = @[]
-
 let PtNone*: Point = (low(int), low(int))
 
 proc gprint*(g: Grid) =
