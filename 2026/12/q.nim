@@ -9,7 +9,7 @@ import std/strutils
 import std/tables
 import std/heapqueue
 
-import priority_queue
+import graph
 import grid
 
 var DEBUG = 0
@@ -52,26 +52,18 @@ proc parse_input(): Table[char, Room] =
 proc part1(rooms: Rooms) =
   gprint(rooms['T'].m)
 
-  let g = rooms['T'].r
+  let g = rooms['T'].m
+
+  var graph = initTable[Point, seq[tuple[v: Point, w: int]]]()
   for pt, c in giter(g):
-    let x = rooms[c].m
-    print()
-    print(pt, c)
-    gprint(x)
+    for npt, nc in neighbors4(g, pt):
+      if pt notin graph:
+        graph[pt] = @[]
+      graph[pt].add((npt, 1))
 
-  var pq = PriorityQueue[string]()
-  pq.add_task("hi", 123)
-  pq.add_task("hi", 123)
-  print(pq.entries["hi"][])
-  print(pq.heap[0][])
-  print(pq.heap[1][])
-
-  print(len(pq))
-  print(pq.contains("hi"))
-  print(pq.pop_task())
-  print(pq.contains("hi"))
-
-  print(len(pq))
+  let dist = dijkstra(graph, (0, 2))
+  print(dist)
+  print(dist[(4,2)])
 
 proc main() =
   let args = commandLineParams()

@@ -20,7 +20,7 @@ type
     counter: int
 
 proc add_task*[T](pq: var PriorityQueue[T], item: T, priority: int) =
-  if pq.entries.hasKey(item):
+  if item in pq.entries:
     pq.entries[item].removed = true
   pq.counter += 1
   let task = Task[T](priority: priority, count: pq.counter, item: item)
@@ -35,7 +35,7 @@ proc pop_task*[T](pq: var PriorityQueue[T]): T =
       return task.item
 
 proc contains*[T](pq: PriorityQueue[T], item: T): bool =
-  return pq.entries.hasKey(item)
+  return item in pq.entries
 
 proc len*[T](pq: PriorityQueue[T]): int =
   return len(pq.entries)
