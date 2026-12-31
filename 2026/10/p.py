@@ -72,6 +72,9 @@ class State:
             if robots != self.robots:
                 yield State(self.path + d, robots, self.g, self.shelters, self.dists)
 
+    def __lt__(self, other):
+        return self.cost < other.cost
+
     def __repr__(self):
         return f'State({repr(self.path)}, {self.cost}, {self.robots}, {self.done})'
 

@@ -136,6 +136,9 @@ class State:
         # cost, lower is better
         return self.player['mana_used']
 
+    def __lt__(self, other):
+        return self.cost < other.cost
+
     def next(self):
         # next states
         for spell in self.spells:

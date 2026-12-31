@@ -41,6 +41,9 @@ class State:
         # cost, lower is better
         return self.dist
 
+    def __lt__(self, other):
+        return self.cost < other.cost
+
     def next(self):
         # next states
         pos = self.path[-1]

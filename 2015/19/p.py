@@ -62,6 +62,9 @@ class State:
         # cost, lower is better
         return len(self.molecule) * 1000000 + self.steps
 
+    def __lt__(self, other):
+        return self.cost < other.cost
+
     def next(self):
         # next states
         ms = replacements(self.repls, self.molecule)
