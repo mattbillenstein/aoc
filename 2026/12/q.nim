@@ -52,7 +52,7 @@ proc part1(rooms: Rooms) =
   let sides = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}.toTable
   let steps = {'L': ('<', 'R'), 'R': ('>', 'L'), 'T': ('^', 'B'), 'B': ('v', 'T')}.toTable
 
-  proc dijkstra_x(t: char, side: char, lvl: int): Table[char, int] {.memoized.} =
+  proc dijkstra_x(t: char, lvl: int): Table[char, Table[char, int]] {.memoized.} =
     if lvl == 0:
       # mundane, neighbors are any . one step away
       let g = rooms[t].m
@@ -63,10 +63,11 @@ proc part1(rooms: Rooms) =
             if nc == '.':
               graph.mgetOrPut(pt, @[]).add((npt, 1))
 
-      let dist = dijkstra(graph, sides[side])
-      for s, pt in sides:
-        if s != side and dist.getOrDefault(sides[s], DIJKSTRA_MAX_DIST) < DIJKSTRA_MAX_DIST:
-          result[s] = dist[sides[s]]
+      for side, pt in sides:
+        let dist = dijkstra(graph, pt)
+        for s, pt2 in sides:
+          if s != side and dist.getOrDefault(pt2, DIJKSTRA_MAX_DIST) < DIJKSTRA_MAX_DIST:
+            result.mgetOrPut(side, default(Table[char, int]))[s] = dist[pt2]
 
       return
 
@@ -75,8 +76,10 @@ proc part1(rooms: Rooms) =
     for pt, c in giter(g):
       for s in sides.keys:
         # other sides this grid
-        for ns, d in dijkstra_x(c, s, lvl-1):
-          graph.mgetOrPut((pt, s), @[]).add(((pt, ns), d))
+        let dist = dijkstra_x(c, lvl-1)
+        if dist.hasKey(s):
+          for ns, d in dist[s]:
+            graph.mgetOrPut((pt, s), @[]).add(((pt, ns), d))
 
         # adjacent grids one step away
         let (step, ns) = steps[s]
@@ -84,13 +87,13 @@ proc part1(rooms: Rooms) =
         if npt != PtNone:
           graph.mgetOrPut((pt, s), @[]).add(((npt, ns), 1))
 
-    let dist = dijkstra(graph, (sides[side], side))
-    for s, pt in sides:
-      if s != side and dist.getOrDefault((sides[s], s), DIJKSTRA_MAX_DIST) < DIJKSTRA_MAX_DIST:
-        result[s] = dist[(sides[s], s)]
-    let x = 1/0
+    for side, pt in sides:
+      let dist = dijkstra(graph, (pt, side))
+      for s, pt2 in sides:
+        if s != side and dist.getOrDefault((pt2, s), DIJKSTRA_MAX_DIST) < DIJKSTRA_MAX_DIST:
+          result.mgetOrPut(side, default(Table[char, int]))[s] = dist[(pt2, s)]
 
-  print(dijkstra_x('T', 'L', 9)['R'])
+  print(dijkstra_x('T', 9)['L']['R'])
 
 proc main() =
   let args = commandLineParams()
