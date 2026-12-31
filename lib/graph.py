@@ -26,47 +26,6 @@ def debug(*args):
     if DEBUG:
         print(*args)
 
-class PriorityQueue:
-    '''https://docs.python.org/3/library/heapq.html#priority-queue-implementation-notes'''
-
-    def __init__(self):
-        self.pq = []                         # list of entries arranged in a heap
-        self.entry_finder = {}               # mapping of tasks to entries
-        self.REMOVED = '<removed-task>'      # placeholder for a removed task
-        self.counter = itertools.count()     # unique sequence count
-
-    def add_task(self, task, priority=sys.maxsize):
-        'Add a new task or update the priority of an existing task'
-        if task in self.entry_finder:
-            self.remove_task(task)
-        count = next(self.counter)
-        entry = [priority, count, task]
-        self.entry_finder[task] = entry
-        heappush(self.pq, entry)
-
-    def remove_task(self, task):
-        'Mark an existing task as REMOVED.  Raise KeyError if not found.'
-        entry = self.entry_finder.pop(task)
-        entry[-1] = self.REMOVED
-
-    def pop_task(self):
-        'Remove and return the lowest priority task. Raise KeyError if empty.'
-        while self.pq:
-            priority, count, task = heappop(self.pq)
-            if task is not self.REMOVED:
-                del self.entry_finder[task]
-                return task
-        return None
-
-    def __contains__(self, task):
-        return task in self.entry_finder
-
-    def __bool__(self):
-        return bool(self.entry_finder)
-
-    def __len__(self):
-        return len(self.entry_finder)
-
 class BucketHeap:
     def __init__(self):
         self.heap = defaultdict(deque)
@@ -276,25 +235,29 @@ def dijkstra(graph, start, end=None):
     19      return dist[], prev[]
     '''
 
-    pq = PriorityQueue()
+    pq = []
     dist = {}
     prev = {}
     for v in graph:
         dist[v] = d = 0 if v == start else sys.maxsize
         prev[v] = None
-        pq.add_task(v, d)
+        heappush(pq, (d, v))
 
     while pq:
-        u = pq.pop_task()
+        d, u = heappop(pq)
+
+        # ignore stale entries
+        if d > dist[u]:
+            continue
+
         if u == end:
             break
         for v, w in graph[u]:
-            if v in pq:
-                alt = dist[u] + w
-                if alt < dist[v]:
-                    pq.add_task(v, alt)
-                    dist[v] = alt
-                    prev[v] = u
+            alt = dist[u] + w
+            if alt < dist[v]:
+                heappush(pq, (alt, v))
+                dist[v] = alt
+                prev[v] = u
 
     if end:
         path = []

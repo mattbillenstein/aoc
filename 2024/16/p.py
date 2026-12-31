@@ -3,8 +3,9 @@
 import sys
 from collections import defaultdict
 
+from heapq import heappop, heappush
+
 from grid import Grid
-from graph import PriorityQueue
 
 DEBUG = sys.argv.count('-v')
 
@@ -15,21 +16,23 @@ def parse_input():
 
 def dijkstra(graph, start):
     # modified dijkstra to return a set of parent nodes instead of only one
-    pq = PriorityQueue()
+    pq = []
     dist = {}
     prev = {}
     for v in graph:
         dist[v] = d = 0 if v == start else sys.maxsize
         prev[v] = set()
-        pq.add_task(v, d)
+        heappush(pq, (d, v))
 
     while pq:
-        u = pq.pop_task()
+        d, u = heappop(pq)
+        if d > dist[u]:
+            continue
         for v, w in graph[u]:
-            if v in pq:
+            if v in graph:
                 alt = dist[u] + w
                 if alt <= dist[v]:
-                    pq.add_task(v, alt)
+                    heappush(pq, (alt, v))
                     dist[v] = alt
                     prev[v].add(u)
 
