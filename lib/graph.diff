@@ -1,0 +1,66 @@
+diff --git i/lib/graph.py w/lib/graph.py
+index bc4726d..6092295 100644
+--- i/lib/graph.py
++++ w/lib/graph.py
+@@ -113,7 +113,7 @@ def bfs(frontier, neighbors, end=None):
+         distance += 1
+ 
+ _last = 0.0
+-def dfs(state, queue_class=BucketHeap):
++def dfs(state):
+     # To use this you need to implement a state class with attributes or
+     # properties:
+     #
+@@ -135,12 +135,18 @@ def dfs(state, queue_class=BucketHeap):
+     visited = {}
+     best = None
+ 
+-    q = queue_class()
+-    q.add_task(state, state.cost)
++    pq = []
++    heappush(pq, state)
+ 
+-    while q:
+-        assert len(q) < 10_000_000, 'Too much fanout?'
+-        state = q.pop_task()
++    while pq:
++        assert len(pq) < 10_000_000, 'Too much fanout?'
++        state = heappop(pq)
++
++        k = state.key
++        if k:
++            if k in visited and state.cost > visited[k]:
++                continue
++            visited[k] = state.cost
+ 
+         if best and state.cost > best.cost:
+             continue
+@@ -148,7 +154,7 @@ def dfs(state, queue_class=BucketHeap):
+         if DEBUG > 1:
+             if time.time() - _last > 10:
+                 _last = time.time()
+-                print(state, best, len(q), len(visited))
++                print(state, best, len(pq), len(visited))
+                 if 0 and visited:
+                     mn = min(visited.values())
+                     for k, v in visited.items():
+@@ -161,17 +167,11 @@ def dfs(state, queue_class=BucketHeap):
+                 debug('Found best:', best)
+             continue
+ 
+-        k = state.key
+-        if k:
+-            if k in visited and visited[k] <= state.cost:
+-                continue
+-            visited[k] = state.cost
+-
+         for s in state.next():
+             k = s.key
+-            if k in visited and visited[k] <= s.cost:
++            if k in visited and s.cost > visited[k]:
+                 continue
+-            q.add_task(s, s.cost)
++            heappush(pq, s)
+ 
+     return best
+ 
