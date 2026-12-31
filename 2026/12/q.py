@@ -19,7 +19,7 @@ def part1(grids):
     sides = {'L': (0, mid), 'R': (mx, mid), 'T': (mid, 0), 'B': (mid, mx)}
 
     @cache
-    def dijkstra_(t, side, lvl):
+    def dijkstra_(t, lvl):
         if lvl == 0:
             # mundane expansion, just dijkstra the simple grid with each neighbor
             # being distance 1 away
@@ -28,8 +28,11 @@ def part1(grids):
                 pt: [(npt, 1) for npt, nc in neighbors4(g, pt) if nc == '.']
                     for pt, c in giter(g) if c == '.'
             }
-            dist, _ = dijkstra(graph, sides[side])
-            return {_: dist[sides[_]] for _ in sides if _ != side and dist[sides[_]] < sys.maxsize}
+            dists = {}
+            for side, pt in sides.items():
+                dist, _ = dijkstra(graph, sides[side])
+                dists[side] = {_: dist[sides[_]] for _ in sides if _ != side and dist[sides[_]] < sys.maxsize}
+            return dists
 
         # recursive expansion - from a given (pt, side) get distance to other
         # sides and the one possible neighboring grid 1 step away
@@ -39,7 +42,7 @@ def part1(grids):
         for pt, c in giter(g):
             for s in sides:
                 # other sides in this grid
-                for ns, dist in dijkstra_(c, s, lvl-1).items():
+                for ns, dist in dijkstra_(c, lvl-1)[s].items():
                     graph[pt, s].append(((pt, ns), dist))
 
                 # one step away to adjacent grid
@@ -48,14 +51,17 @@ def part1(grids):
                 if npt:
                     graph[pt, s].append(((npt, ns), 1))
 
-        dist, _ = dijkstra(graph, (sides[side], side))
-        return {
-            _: dist[sides[_], _]
-            for _ in sides if _ != side and dist.get((sides[_], _), sys.maxsize) < sys.maxsize
-        }
+        dists = {}
+        for side in sides:
+            dist, _ = dijkstra(graph, (sides[side], side))
+            dists[side] = {
+                _: dist[sides[_], _]
+                for _ in sides if _ != side and dist.get((sides[_], _), sys.maxsize) < sys.maxsize
+            }
+        return dists
 
     # 8 recursive expansions + 1 mundane expansion
-    print(dijkstra_('T', 'L', 9)['R'])
+    print(dijkstra_('T', 9)['L']['R'])
 
 def main():
     data = parse_input()
