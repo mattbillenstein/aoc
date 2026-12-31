@@ -1,5 +1,5 @@
 diff --git i/lib/graph.py w/lib/graph.py
-index bc4726d..6092295 100644
+index bc4726d..a6128f3 100644
 --- i/lib/graph.py
 +++ w/lib/graph.py
 @@ -113,7 +113,7 @@ def bfs(frontier, neighbors, end=None):
@@ -11,7 +11,26 @@ index bc4726d..6092295 100644
      # To use this you need to implement a state class with attributes or
      # properties:
      #
-@@ -135,12 +135,18 @@ def dfs(state, queue_class=BucketHeap):
+@@ -129,18 +129,37 @@ def dfs(state, queue_class=BucketHeap):
+     # aggressively prune - even if a check for pruning is expensive, it can cut
+     # off a huge portion of the search tree...
+ 
++    # 2026/12/31
++    # This may more or less be A*, the important thing is getting the heuristic
++    # correct, at each step, we evaluate the cost:
++    #
++    #   f(n) = g(n) + h(n)
++    #
++    # Where g(n) is the found cost at n and h(n) is the heuristic cost from n
++    # to the goal.
++    #
++    # For A* to guarantee the absolute shortest path, its heuristic h(n) must
++    # be admissible—meaning it never overestimates the true cost to reach the
++    # goal.
++
+     # example
+     global _last
+ 
      visited = {}
      best = None
  
@@ -35,7 +54,7 @@ index bc4726d..6092295 100644
  
          if best and state.cost > best.cost:
              continue
-@@ -148,7 +154,7 @@ def dfs(state, queue_class=BucketHeap):
+@@ -148,7 +167,7 @@ def dfs(state, queue_class=BucketHeap):
          if DEBUG > 1:
              if time.time() - _last > 10:
                  _last = time.time()
@@ -44,7 +63,7 @@ index bc4726d..6092295 100644
                  if 0 and visited:
                      mn = min(visited.values())
                      for k, v in visited.items():
-@@ -161,17 +167,11 @@ def dfs(state, queue_class=BucketHeap):
+@@ -161,17 +180,11 @@ def dfs(state, queue_class=BucketHeap):
                  debug('Found best:', best)
              continue
  

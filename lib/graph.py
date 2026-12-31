@@ -129,6 +129,19 @@ def dfs(state, queue_class=BucketHeap):
     # aggressively prune - even if a check for pruning is expensive, it can cut
     # off a huge portion of the search tree...
 
+    # 2026/12/31
+    # This may more or less be A*, the important thing is getting the heuristic
+    # correct, at each step, we evaluate the cost:
+    #
+    #   f(n) = g(n) + h(n)
+    #
+    # Where g(n) is the found cost at n and h(n) is the heuristic cost from n
+    # to the goal.
+    #
+    # For A* to guarantee the absolute shortest path, its heuristic h(n) must
+    # be admissible—meaning it never overestimates the true cost to reach the
+    # goal.
+
     # example
     global _last
 
