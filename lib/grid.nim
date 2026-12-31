@@ -16,7 +16,7 @@ iterator giter*(g: Grid): PointChar =
     for x, c in row:
       yield ((x, y), c)
 
-proc stepc*(g: Grid, pt: Point, dir: char): PointChar =
+proc stepc*(g: Grid, pt: Point, dir: char): PointChar {.inline.} =
   var (x, y) = pt
   if dir == '>':
     x += 1
