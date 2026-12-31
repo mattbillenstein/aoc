@@ -3,6 +3,7 @@ import std/strutils
 type
   Grid* = seq[seq[char]]
   Point* = tuple[x, y: int]
+  PointChar* = tuple[pt: Point, c: char]
 
 let PtNone*: Point = (low(int), low(int))
 
@@ -10,12 +11,12 @@ proc gprint*(g: Grid) =
   for row in g:
     echo(join(row))
 
-iterator giter*(g: Grid): tuple[pt: Point, c: char] =
+iterator giter*(g: Grid): PointChar =
   for y, row in g:
     for x, c in row:
       yield ((x, y), c)
 
-proc stepc*(g: Grid, pt: Point, dir: char): tuple[pt: Point, c: char] =
+proc stepc*(g: Grid, pt: Point, dir: char): PointChar =
   var (x, y) = pt
   if dir == '>':
     x += 1
@@ -30,7 +31,7 @@ proc stepc*(g: Grid, pt: Point, dir: char): tuple[pt: Point, c: char] =
     return ((x, y), g[y][x])
   return (PtNone, '\7')
 
-iterator neighbors4*(g: Grid, pt: Point): tuple[pt: Point, c: char] =
+iterator neighbors4*(g: Grid, pt: Point): PointChar =
   for dir in "<>v^":
     let (npt, nc) = stepc(g, pt, dir)
     if npt != PtNone:

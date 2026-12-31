@@ -6,7 +6,7 @@ const DIJKSTRA_MAX_DIST* = high(int) div 2
 type Task*[T] = tuple[dist:int, item: T]
 
 proc dijkstra*[T](graph: Table[T, seq[tuple[v: T, w: int]]], start: T): Table[T, int] =
-  var pq = HeapQueue[Task[T]]()
+  var pq: HeapQueue[Task[T]]
   for v in graph.keys:
     let d = if v == start: 0 else: DIJKSTRA_MAX_DIST
     result[v] = d

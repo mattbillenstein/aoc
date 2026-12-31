@@ -18,14 +18,10 @@ proc print(args: varargs[string, `$`]) =
   echo args.join(" ")
 
 type
-  Room = tuple
-    r: Grid
-    m: Grid
+  Room = tuple[r, m: Grid]
   Rooms = Table[char, Room]
-  PointChar = tuple[pt: Point, c: char]
 
-proc parse_input(): Table[char, Room] =
-  var rooms = default(Rooms)
+proc parse_input(): Rooms =
   var room = '\0'
   var m_r = 'r'
   var grid = default(Grid)
@@ -34,22 +30,20 @@ proc parse_input(): Table[char, Room] =
     var ln = strip(line)
     if ln.startswith("Room"):
       room = ln[6]
-      rooms[room] = default(Room)
+      result[room] = default(Room)
     elif ln == "":
       if len(grid) > 0:
         if m_r == 'r':
-          rooms[room].r = grid
+          result[room].r = grid
         else:
-          rooms[room].m = grid
+          result[room].m = grid
         m_r = if m_r == 'm': 'r' else: 'm'
         grid = default(Grid)
     else:
       grid.add(ln.toSeq())
 
   # store last grid, no newline after this
-  rooms[room].m = grid
-
-  return rooms
+  result[room].m = grid
 
 proc part1(rooms: Rooms) =
   let size = len(rooms['T'].m)
@@ -62,14 +56,12 @@ proc part1(rooms: Rooms) =
     if lvl == 0:
       # mundane, neighbors are any . one step away
       let g = rooms[t].m
-      var graph = initTable[Point, seq[tuple[v: Point, w: int]]]()
+      var graph: Table[Point, seq[tuple[v: Point, w: int]]]
       for pt, c in giter(g):
         if c == '.':
           for npt, nc in neighbors4(g, pt):
             if nc == '.':
-              if pt notin graph:
-                graph[pt] = @[]
-              graph[pt].add((npt, 1))
+              graph.mgetOrPut(pt, @[]).add((npt, 1))
 
       let dist = dijkstra(graph, sides[side])
       for s, pt in sides:
@@ -79,22 +71,18 @@ proc part1(rooms: Rooms) =
       return
 
     let g = rooms[t].r
-    var graph = initTable[PointChar, seq[tuple[v: PointChar, w: int]]]()
+    var graph: Table[PointChar, seq[tuple[v: PointChar, w: int]]]
     for pt, c in giter(g):
       for s in sides.keys:
         # other sides this grid
         for ns, d in dijkstra_x(c, s, lvl-1):
-          if (pt, s) notin graph:
-            graph[(pt, s)] = @[]
-          graph[(pt, s)].add(((pt, ns), d))
+          graph.mgetOrPut((pt, s), @[]).add(((pt, ns), d))
 
         # adjacent grids one step away
         let (step, ns) = steps[s]
         let (npt, _) = stepc(g, pt, step)
         if npt != PtNone:
-          if (pt, s) notin graph:
-            graph[(pt, s)] = @[]
-          graph[(pt, s)].add(((npt, ns), 1))
+          graph.mgetOrPut((pt, s), @[]).add(((npt, ns), 1))
 
     let dist = dijkstra(graph, (sides[side], side))
     for s, pt in sides:
