@@ -9,7 +9,7 @@
 # bfs - shortest path
 # dfs - find a path, need a lot of pruning probably...
 # dijkstra
-# astar?
+# A*?
 
 # Good guide over these algorithms
 # https://www.redblobgames.com/pathfinding/a-star/introduction.html
@@ -32,19 +32,17 @@ class BucketHeap:
         self.min_bucket = sys.maxsize
         self.count = 0
 
-    def add_task(self, element, cost):
+    def push(self, element, cost):
         self.heap[cost].append(element)
         if cost < self.min_bucket:
             self.min_bucket = cost
         self.count += 1
 
-    def pop_task(self):
+    def pop(self):
         min_element = self.heap[self.min_bucket].popleft()
         if not self.heap[self.min_bucket]:
             del self.heap[self.min_bucket]
-            self.min_bucket = sys.maxsize
-            if self.heap:
-                self.min_bucket = min(self.heap)
+            self.min_bucket = min(self.heap) if self.heap else sys.maxsize
         self.count -= 1
         return min_element
 
@@ -113,7 +111,7 @@ def bfs(frontier, neighbors, end=None):
         distance += 1
 
 _last = 0.0
-def dfs(state, queue_class=BucketHeap):
+def dfs(state):
     # To use this you need to implement a state class with attributes or
     # properties:
     #
@@ -148,12 +146,12 @@ def dfs(state, queue_class=BucketHeap):
     visited = {}
     best = None
 
-    q = queue_class()
-    q.add_task(state, state.cost)
+    q = BucketHeap()
+    q.push(state, state.cost)
 
     while q:
         assert len(q) < 10_000_000, 'Too much fanout?'
-        state = q.pop_task()
+        state = q.pop()
 
         if best and state.cost > best.cost:
             continue
@@ -184,7 +182,7 @@ def dfs(state, queue_class=BucketHeap):
             k = s.key
             if k in visited and visited[k] <= s.cost:
                 continue
-            q.add_task(s, s.cost)
+            q.push(s, s.cost)
 
     return best
 
