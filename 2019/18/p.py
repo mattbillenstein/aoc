@@ -4,7 +4,7 @@ import sys
 import time
 from pprint import pprint
 
-from grid import Grid
+from simple_grid import *
 
 DEBUG = sys.argv.count('-v')
 
@@ -14,13 +14,7 @@ def debug(*args):
 
 def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
-
-    chars = {'.': 0, '#': 1, '@': 64}
-    for c in 'abcdefghijklmnopqrstuvwxyz':
-        chars[c] = ord(c)
-        chars[c.upper()] = ord(c.upper())
-
-    return Grid(lines, chars)
+    return (gcopy(lines),)
 
 def bfs(frontier, grid, end=None):
     # Record key/door position and distance reachable from given point...
@@ -34,17 +28,15 @@ def bfs(frontier, grid, end=None):
     while 1:
         next_frontier = set()
         for x, doors in frontier:
-            v = grid.get(x)
-            c = chr(v)
+            c = getc(grid, x)
             if 'a' <= c <= 'z':
                 found.append((c, distance, doors))
             elif 'A' <= c <= 'Z':
                 doors = doors.union(c.lower())
 
             visited.add(x)
-            for y in grid.neighbors4(x):
-                v = grid.get(y)
-                if v == 1:
+            for y, c in neighbors4(grid, x):
+                if c == '#':
                     continue
                 if y not in visited:
                     next_frontier.add((y, doors))
@@ -108,29 +100,27 @@ def dfs(state, best):
             dfs(s, best)
 
 def part1(grid):
+    g = gcopy(grid)
+
     if DEBUG:
-        grid.print()
+        gprint(g)
 
     edges = {}
     all_keys = set()
 
     starts = []
-    for pt in grid:
-        v = grid.get(pt)
-        c = chr(v)
+    for pt, c in giter(g):
         if c == '@':
             starts.append(pt)
-            grid.set(pt, 0)
-            edges[c] = bfs(pt, grid)
+            setc(g, pt, '.')
+            edges[c] = bfs(pt, g)
             all_keys = set([_[0] for _ in edges[c]])
 
-    for pt in grid:
-        v = grid.get(pt)
-        c = chr(v)
+    for pt, c in giter(g):
         if 'a' <= c <= 'z':
-            grid.set(pt, 0)
-            edges[c] = bfs(pt, grid)
-            grid.set(pt, v)
+            setc(g, pt, '.')
+            edges[c] = bfs(pt, g)
+            setc(g, pt, c)
 
     if DEBUG:
         pprint(edges)
@@ -143,36 +133,41 @@ def part1(grid):
     print(best[0])
 
 def part2(grid):
+    g = gcopy(grid)
+
     # Min steps with 4 robots - one in each quadrant
     global best_at
 
+    if DEBUG:
+        gprint(g)
+
     # draw in the cross and 4 start points if there's only one start point...
-    if sum(1 for _ in grid if grid.getc(_) == '@') == 1:
-        pt = [_ for _ in grid if grid.getc(_) == '@'][0]
-        grid.setc(pt, '#')
+    ats = [_ for _, c in giter(g) if c == '@']
+    if len(ats) == 1:
+        pt = ats[0]
+        setc(g, pt, '#')
 
-        grid.setc((pt[0], pt[1]-1), '#')
-        grid.setc((pt[0], pt[1]+1), '#')
-        grid.setc((pt[0]-1, pt[1]), '#')
-        grid.setc((pt[0]+1, pt[1]), '#')
+        setc(g, (pt[0], pt[1]-1), '#')
+        setc(g, (pt[0], pt[1]+1), '#')
+        setc(g, (pt[0]-1, pt[1]), '#')
+        setc(g, (pt[0]+1, pt[1]), '#')
 
-        grid.setc((pt[0]-1, pt[1]-1), '@')
-        grid.setc((pt[0]+1, pt[1]-1), '@')
-        grid.setc((pt[0]-1, pt[1]+1), '@')
-        grid.setc((pt[0]+1, pt[1]+1), '@')
+        setc(g, (pt[0]-1, pt[1]-1), '@')
+        setc(g, (pt[0]+1, pt[1]-1), '@')
+        setc(g, (pt[0]-1, pt[1]+1), '@')
+        setc(g, (pt[0]+1, pt[1]+1), '@')
 
     if DEBUG:
-        grid.print()
+        print()
+        gprint(g)
 
     points = {}
 
     starts = []
-    for pt in grid:
-        v = grid.get(pt)
-        c = chr(v)
+    for pt, c in giter(g):
         if c == '@':
             starts.append(pt)
-            grid.set(pt, 0)
+            setc(g, pt, '.')
         elif 'a' <= c <= 'z':
             points[c] = pt
 
@@ -180,15 +175,15 @@ def part2(grid):
     for spt in starts:
         best_at = {}
         edges = {}
-        found = bfs(spt, grid)
+        found = bfs(spt, g)
         all_keys = set([_[0] for _ in found])
         edges['@'] = [(_[0], _[1], _[2].intersection(all_keys)) for _ in found]
 
         for c, dist, doors in edges['@']:
             pt = points[c]
-            grid.set(pt, 0)
-            found = bfs(pt, grid)
-            grid.set(pt, ord(c))
+            setc(g, pt, '.')
+            found = bfs(pt, g)
+            setc(g, pt, c)
 
             # just ignore doors not in this quadrant, assume they'll be
             # unlocked by another robot before we get to them... This doesn't
@@ -209,9 +204,9 @@ def part2(grid):
 def main():
     data = parse_input()
     if '1' in sys.argv:
-        part1(data.copy())
+        part1(*data)
     if '2' in sys.argv:
-        part2(data.copy())
+        part2(*data)
 
 if __name__ == '__main__':
     main()
