@@ -291,11 +291,10 @@ def a_star(start, end, neighbors, heuristic):
     # Cost from start to each node
     g_score = {}
 
-    if isinstance(start, list):
-        for s in start:
-            heappush(open_set, (0, s))
-            g_score[s] = 0
-            came_from[s] = None
+    for s in start if isinstance(start, list) else [start]:
+        heappush(open_set, (0, s))
+        g_score[s] = 0
+        came_from[s] = None
 
     if not isinstance(end, list):
         end = [end]
