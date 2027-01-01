@@ -49,6 +49,13 @@ def neighbors4(g, pt):
         if 0 <= xp < len(g[0]) and 0 <= yp < len(g):
             yield (xp, yp), g[yp][xp]
 
+def neighbors4d(g, pt):
+    x, y = pt
+    for dx, dy in [(-1, -1), (1, 1), (1, -1), (-1, 1)]:
+        xp, yp = x + dx, y + dy
+        if 0 <= xp < len(g[0]) and 0 <= yp < len(g):
+            yield (xp, yp), g[yp][xp]
+
 def swapc(g, pt1, pt2):
     tmp = getc(g, pt1)
     setc(g, pt1, getc(g, pt2))

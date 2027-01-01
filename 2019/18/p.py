@@ -4,6 +4,7 @@ import sys
 import time
 from pprint import pprint
 
+from bits import *
 from simple_grid import *
 
 DEBUG = sys.argv.count('-v')
@@ -16,12 +17,14 @@ def parse_input():
     lines = [_.strip('\r\n') for _ in sys.stdin]
     return (gcopy(lines),)
 
+bits = bits_create([chr(_) for _ in range(ord('a'), ord('z')+1)])
+
 def bfs(frontier, grid, end=None):
     # Record key/door position and distance reachable from given point...
     found = []
 
     if not isinstance(frontier, (list, set)):
-        frontier = [(frontier, frozenset())]
+        frontier = [(frontier, 0)]
 
     distance = 0
     visited = set()
@@ -32,7 +35,7 @@ def bfs(frontier, grid, end=None):
             if 'a' <= c <= 'z':
                 found.append((c, distance, doors))
             elif 'A' <= c <= 'Z':
-                doors = doors.union(c.lower())
+                doors |= bits[c.lower()]
 
             visited.add(x)
             for y, c in neighbors4(grid, x):
@@ -57,7 +60,7 @@ class State:
         self.edges = edges
 
     def copy(self):
-         return State(self.pos, self.dist, set(self.keys), self.all_keys, self.edges)
+         return State(self.pos, self.dist, self.keys, self.all_keys, self.edges)
 
     def __repr__(self):
         keys = ''.join(self.keys)
@@ -72,8 +75,8 @@ def dfs(state, best):
     if state.dist > best[0]:
         return
 
-    if len(state.keys) > 1:
-        at = (tuple(sorted(state.keys)), state.pos)
+    if state.keys:
+        at = (state.keys, state.pos)
         bdist = best_at.get(at, sys.maxsize)
         if state.dist > bdist:
             return
@@ -91,12 +94,12 @@ def dfs(state, best):
     # only search N closest points...
     cnt = 5
     for v, d, doors in state.edges[state.pos]:
-        if v not in state.keys and state.keys.issuperset(doors) and cnt > 0:
+        if not bits[v] & state.keys and bits_issuperset(state.keys, doors) and cnt > 0:
             cnt -= 1
             s = state.copy()
             s.pos = v
             s.dist += d
-            s.keys.add(v)
+            s.keys |= bits[v]
             dfs(s, best)
 
 def part1(grid):
@@ -106,15 +109,14 @@ def part1(grid):
         gprint(g)
 
     edges = {}
-    all_keys = set()
 
-    starts = []
-    for pt, c in giter(g):
-        if c == '@':
-            starts.append(pt)
-            setc(g, pt, '.')
-            edges[c] = bfs(pt, g)
-            all_keys = set([_[0] for _ in edges[c]])
+    starts = [_ for _, c in giter(g) if c == '@']
+    assert len(starts) == 1
+
+    pt = starts[0]
+    setc(g, pt, '.')
+    edges['@'] = bfs(pt, g)
+    all_keys = bits_or([bits[_[0]] for _ in edges['@']])
 
     for pt, c in giter(g):
         if 'a' <= c <= 'z':
@@ -125,7 +127,7 @@ def part1(grid):
     if DEBUG:
         pprint(edges)
 
-    state = State('@', 0, set(), all_keys, edges)
+    state = State('@', 0, 0, all_keys, edges)
 
     best = [sys.maxsize]
     dfs(state, best)
@@ -146,16 +148,10 @@ def part2(grid):
     if len(ats) == 1:
         pt = ats[0]
         setc(g, pt, '#')
-
-        setc(g, (pt[0], pt[1]-1), '#')
-        setc(g, (pt[0], pt[1]+1), '#')
-        setc(g, (pt[0]-1, pt[1]), '#')
-        setc(g, (pt[0]+1, pt[1]), '#')
-
-        setc(g, (pt[0]-1, pt[1]-1), '@')
-        setc(g, (pt[0]+1, pt[1]-1), '@')
-        setc(g, (pt[0]-1, pt[1]+1), '@')
-        setc(g, (pt[0]+1, pt[1]+1), '@')
+        for npt, _ in neighbors4(grid, pt):
+            setc(g, npt, '#')
+        for npt, _ in neighbors4d(grid, pt):
+            setc(g, npt, '@')
 
     if DEBUG:
         print()
@@ -176,8 +172,8 @@ def part2(grid):
         best_at = {}
         edges = {}
         found = bfs(spt, g)
-        all_keys = set([_[0] for _ in found])
-        edges['@'] = [(_[0], _[1], _[2].intersection(all_keys)) for _ in found]
+        all_keys = bits_or([bits[_[0]] for _ in found])
+        edges['@'] = [(_[0], _[1], _[2] & all_keys) for _ in found]
 
         for c, dist, doors in edges['@']:
             pt = points[c]
@@ -188,12 +184,12 @@ def part2(grid):
             # just ignore doors not in this quadrant, assume they'll be
             # unlocked by another robot before we get to them... This doesn't
             # work on the 72-step example (test-p2.txt) - it calculates 70...
-            edges[c] = [(_[0], _[1], _[2].intersection(all_keys)) for _ in found]
+            edges[c] = [(_[0], _[1], _[2] & all_keys) for _ in found]
 
         if DEBUG:
             pprint(edges)
 
-        state = State('@', 0, set(), all_keys, edges)
+        state = State('@', 0, 0, all_keys, edges)
         best = [sys.maxsize]
         dfs(state, best)
 
