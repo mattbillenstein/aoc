@@ -285,11 +285,17 @@ def a_star(start, end, neighbors, heuristic):
     # goal.
 
     # Priority queue stores tuples of (f_score, current_node)
-    open_set = [(0, start)]
+    open_set = []
     came_from = {}
     
     # Cost from start to each node
-    g_score = {start: 0}
+    g_score = {}
+
+    if isinstance(start, list):
+        for s in start:
+            heappush(open_set, (0, s))
+            g_score[s] = 0
+            came_from[s] = None
 
     if not isinstance(end, list):
         end = [end]
@@ -304,7 +310,6 @@ def a_star(start, end, neighbors, heuristic):
             while current in came_from:
                 path.append(current)
                 current = came_from[current]
-            path.append(start)
             return cost, path[::-1]
 
         for neighbor, ncost in neighbors(current):

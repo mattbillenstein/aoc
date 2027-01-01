@@ -69,12 +69,9 @@ def part1(g, min_steps=1, max_steps=3):
     cost = sys.maxsize
     path = None
 
+    starts = [(start, '>'), (start, 'v')]
     ends = [(end, '>'), (end, 'v')]
-    for sdir in '>v':
-        c, p = a_star((start, sdir), ends, neighbors, heuristic)
-        if c < cost:
-            cost = c
-            path = p
+    cost, path = a_star(starts, ends, neighbors, heuristic)
 
     print(cost)
     debug(path)
