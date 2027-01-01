@@ -66,12 +66,15 @@ def part1(g, min_steps=1, max_steps=3):
 
     # direction is important since we need to turn at each point, so need to
     # search from/to each dir
-    mn = (sys.maxsize, None)
+    cost = sys.maxsize
+    path = None
+
     ends = [(end, '>'), (end, 'v')]
     for sdir in '>v':
-        cost, path = a_star((start, sdir), ends, neighbors, heuristic)
-        if cost < mn[0]:
-            mn = (cost, path)
+        c, p = a_star((start, sdir), ends, neighbors, heuristic)
+        if c < cost:
+            cost = c
+            path = p
 
     print(cost)
     debug(path)
