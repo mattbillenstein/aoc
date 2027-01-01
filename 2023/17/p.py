@@ -3,8 +3,9 @@
 import sys
 from collections import defaultdict
 
-from grid import Grid
-from graph import dfs
+from functools import cache
+from simple_grid import *
+from graph import a_star
 
 DEBUG = sys.argv.count('-v')
 
@@ -13,79 +14,70 @@ def debug(*args):
         print(*args)
 
 def parse_input():
-    lines = [_.strip('\r\n') for _ in sys.stdin]
-    grid = Grid(lines, {'.': 1})
+    return ([_.strip('\r\n') for _ in sys.stdin],)
 
-    neighbors = defaultdict(list)
-    for pt in grid:
-        for dir in '<>v^':
-            npos = grid.step(pt, dir)
-            if npos:
-                neighbors[pt].append((npos, dir, int(grid.getc(npos))))
-    return neighbors, grid
+def part1(g, min_steps=1, max_steps=3):
+    mx, my = gsize(g)
+    start, end = gbox(g)
 
-class State:
-    min = 1
-    max = 3
+    @cache
+    def neighbors(ptdir):
+        # emit every point where we might make a turn wrt min/max steps and
+        # current point/dir
+        pt, dir = ptdir
+        L = []
+        x, y = pt
+        if dir in '<>':
+            cost1 = cost2 = 0
+            for dy in range(1, max_steps+1):
+                ny = y+dy
+                if 0 <= ny < my:
+                    cost1 += int(g[ny][x])
+                    if dy >= min_steps:
+                        L.append((((x, ny), 'v'), cost1))
+                ny = y-dy
+                if 0 <= ny < my:
+                    cost2 += int(g[ny][x])
+                    if dy >= min_steps:
+                        L.append((((x, ny), '^'), cost2))
+        elif dir in 'v^':
+            cost1 = cost2 = 0
+            for dx in range(1, max_steps+1):
+                nx = x+dx
+                if 0 <= nx < mx:
+                    cost1 += int(g[y][nx])
+                    if dx >= min_steps:
+                        L.append((((nx, y), '>'), cost1))
+                nx = x-dx
+                if 0 <= nx < mx:
+                    cost2 += int(g[y][nx])
+                    if dx >= min_steps:
+                        L.append((((nx, y), '<'), cost2))
 
-    def __init__(self, path, dir, end, steps, cost, neighbors):
-        self.path = path
-        self.dir = dir
-        self.end = end
-        self.steps = steps
-        self.cost = cost
-        self.neighbors = neighbors
+        # prefer bigger jumps closer to the goal, just sort by npt
+        L.sort(reverse=True)
+        return L
 
-    @property
-    def key(self):
-        return (self.path[-1], self.dir, self.steps)
+    def heuristic(a, b):
+        # Manhattan distance
+        # unwrap from ptdir and [ptdir...]
+        a, b = a[0], b[0][0]
+        return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
-    @property
-    def done(self):
-        return self.path[-1] == self.end and self.steps >= self.min
+    # direction is important since we need to turn at each point, so need to
+    # search from/to each dir
+    mn = (sys.maxsize, None)
+    ends = [(end, '>'), (end, 'v')]
+    for sdir in '>v':
+        cost, path = a_star((start, sdir), ends, neighbors, heuristic)
+        if cost < mn[0]:
+            mn = (cost, path)
 
-    def next(self):
-        # potential speedup, on a turn, jump self.min spaces immediately...
-        if self.steps < self.min:
-            for npos, ndir, ncost in self.neighbors[self.path[-1]]:
-                if npos not in self.path and ndir == self.dir:
-                    yield self.__class__(self.path + (npos,), ndir, self.end, self.steps + 1, self.cost + ncost, self.neighbors)
-        else:
-            for npos, ndir, ncost in self.neighbors[self.path[-1]]:
-                if npos not in self.path:
-                    if ndir != self.dir or self.steps < self.max:
-                        steps = 1 if ndir != self.dir else self.steps + 1
-                        yield self.__class__(self.path + (npos,), ndir, self.end, steps, self.cost + ncost, self.neighbors)
+    print(cost)
+    debug(path)
 
-class State2(State):
-    min = 4
-    max = 10
-
-def part1(neighbors, grid, state_class=State):
-    start = min(neighbors)
-    end = max(neighbors)
-    best = None
-    for dir in '>v':
-        state = state_class((start,), dir, end, 0, 0, neighbors)
-        state = dfs(state)
-        if not best or state.cost < best.cost:
-            best = state
-
-    if DEBUG:
-        check = sum(int(grid.getc(_)) for _ in best.path if _ != start)
-        grid.print()
-        print()
-
-        for pt in best.path:
-            grid.setc(pt, '.')
-
-        grid.print()
-        print(check)
-
-    print(best.cost)
-
-def part2(neighbors, grid):
-    part1(neighbors, grid, State2)
+def part2(grid):
+    part1(grid, 4, 10)
 
 def main():
     data = parse_input()

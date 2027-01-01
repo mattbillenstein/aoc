@@ -127,20 +127,8 @@ def dfs(state):
     # aggressively prune - even if a check for pruning is expensive, it can cut
     # off a huge portion of the search tree...
 
-    # 2026/12/31
-    # This may more or less be A*, the important thing is getting the heuristic
-    # correct, at each step, we evaluate the cost:
-    #
-    #   f(n) = g(n) + h(n)
-    #
-    # Where g(n) is the found cost at n and h(n) is the heuristic cost from n
-    # to the goal.
-    #
-    # For A* to guarantee the absolute shortest path, its heuristic h(n) must
-    # be admissible—meaning it never overestimates the true cost to reach the
-    # goal.
+    # 2026/12/31 - see a_star below, may be better for a lot of problems...
 
-    # example
     global _last
 
     visited = {}
@@ -282,3 +270,50 @@ def dijkstra(graph, start, end=None):
         return path
 
     return dist, prev
+
+def a_star(start, end, neighbors, heuristic):
+    # The important thing is getting the heuristic correct, at each step, we
+    # evaluate the cost:
+    #
+    #   f(n) = g(n) + h(n)
+    #
+    # Where g(n) is the found cost at n and h(n) is the heuristic cost from n
+    # to the goal.
+    #
+    # For A* to guarantee the absolute shortest path, its heuristic h(n) must
+    # be admissible—meaning it never overestimates the true cost to reach the
+    # goal.
+
+    # Priority queue stores tuples of (f_score, current_node)
+    open_set = [(0, start)]
+    came_from = {}
+    
+    # Cost from start to each node
+    g_score = {start: 0}
+
+    if not isinstance(end, list):
+        end = [end]
+    
+    while open_set:
+        # Pop the node with the lowest f_score
+        cost, current = heappop(open_set)
+
+        if current in end:
+            # Reconstruct path
+            path = []
+            while current in came_from:
+                path.append(current)
+                current = came_from[current]
+            path.append(start)
+            return cost, path[::-1]
+
+        for neighbor, ncost in neighbors(current):
+            tentative_g_score = g_score[current] + ncost
+                
+            if tentative_g_score < g_score.get(neighbor, float('inf')):
+                came_from[neighbor] = current
+                g_score[neighbor] = tentative_g_score
+                f_score = tentative_g_score + heuristic(neighbor, end)
+                heappush(open_set, (f_score, neighbor))
+
+    return None, None  # No path found
